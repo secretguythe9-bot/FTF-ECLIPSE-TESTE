@@ -146,6 +146,568 @@ if not AllowedPlaces[game.PlaceId] then
     return
 end
 
+do
+    local Players = game:GetService("Players")
+    local Stats = game:GetService("Stats")
+    local RunService = game:GetService("RunService")
+    local GuiService = game:GetService("GuiService")
+    local TweenService = game:GetService("TweenService")
+    local LocalPlayer = Players.LocalPlayer
+    local playerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+    local old = playerGui:FindFirstChild("FTF_InfoOverlay")
+    if old then old:Destroy() end
+    local oldBtn = playerGui:FindFirstChild("FTF_InfoButton")
+    if oldBtn then oldBtn:Destroy() end
+
+    local FLAG_FILE = "FTF_InfoJaMostrou.txt"
+    local function JaMostrouAntes()
+        if _G.FTFInfoJaMostrou then return true end
+        if readfile then
+            local ok, content = pcall(readfile, FLAG_FILE)
+            if ok and content == "1" then
+                _G.FTFInfoJaMostrou = true
+                return true
+            end
+        end
+        return false
+    end
+    local function MarcarComoMostrado()
+        _G.FTFInfoJaMostrou = true
+        if writefile then pcall(writefile, FLAG_FILE, "1") end
+    end
+    local jaMostrou = JaMostrouAntes()
+
+    local OLD_DISCORD_URL = "https://discord.gg/ATXbsv8aM7"
+    local OLD_SERVER_ICON_ID = "7948857489"
+    local OLD_DIALOGO_ICON_ID = "74104638947350"
+    local NEW_DISCORD_URL = "https://discord.gg/hydMBGRfyx"
+    local NEW_SERVER_ICON_ID = "95819737002634"
+    local NEW_ESPADA_ICON_ID = "4391741881"
+    local LANG = "EN"
+
+    local T = {
+        EN = { userInfo = "User Info", community = "Community & Rating", history = "Update History",
+            executor = "Executor", device = "Device", fps = "FPS", ping = "Ping", timezone = "Timezone",
+            discordTitle = "Official Discord Server",
+            discord1 = "• Support for All Executors", discord2 = "• Key Bypass and Updates", discord3 = "• Open Source Scripts and More",
+            discord4 = "• Eclipse Open Source, Free Forever", discord5 = "• Script News & Bug Fixes",
+            newDiscordTitle = "Official Competitive Discord",
+            newDiscord1 = "• Competitive Flee the Facility Community",
+            newDiscord2 = "• Tournaments and Competitive Matches",
+            newDiscord3 = "• Player Support and Updates",
+            newDiscord4 = "• Community Events and News",
+            newDiscord5 = "• Development of the Competitive Scene",
+            copy = "Copy Link", copied = "Copied!", join = "Join Server", joinCopied = "Opening Discord..." },
+        PT = { userInfo = "Info do Usuário", community = "Comunidade e Avaliação", history = "Histórico de Atualizações",
+            executor = "Executor", device = "Dispositivo", fps = "FPS", ping = "Ping", timezone = "Fuso Horário",
+            discordTitle = "Servidor Oficial do Discord",
+            discord1 = "• Suporte a Todos Executores", discord2 = "• Bypass de Keys e Updates", discord3 = "• Scripts Open Source e Mais",
+            discord4 = "• Eclipse Open Source, Grátis Para Sempre", discord5 = "• Notícias sobre Scripts & Correção de Bugs",
+            newDiscordTitle = "Official Competitive Discord",
+            newDiscord1 = "• Comunidade Competitiva de Flee the Facility",
+            newDiscord2 = "• Torneios e Partidas Competitivas",
+            newDiscord3 = "• Suporte aos Jogadores e Atualizações",
+            newDiscord4 = "• Eventos e Notícias da Comunidade",
+            newDiscord5 = "• Desenvolvimento do Cenário Competitivo",
+            copy = "Copiar Link", copied = "Copiado!", join = "Entrar no Servidor", joinCopied = "Abrindo Discord..." },
+        ES = { userInfo = "Info del Usuario", community = "Comunidad y Evaluación", history = "Historial de Actualizaciones",
+            executor = "Ejecutor", device = "Dispositivo", fps = "FPS", ping = "Ping", timezone = "Zona Horaria",
+            discordTitle = "Servidor Oficial de Discord",
+            discord1 = "• Soporte para Todos los Ejecutores", discord2 = "• Bypass de Keys y Actualizaciones", discord3 = "• Scripts Open Source y Más",
+            discord4 = "• Eclipse Open Source, Gratis Para Siempre", discord5 = "• Noticias de Scripts & Corrección de Bugs",
+            newDiscordTitle = "Official Competitive Discord",
+            newDiscord1 = "• Comunidad Competitiva de Flee the Facility",
+            newDiscord2 = "• Torneos y Partidas Competitivas",
+            newDiscord3 = "• Soporte a los Jugadores y Actualizaciones",
+            newDiscord4 = "• Eventos y Noticias de la Comunidad",
+            newDiscord5 = "• Desarrollo del Escenario Competitivo",
+            copy = "Copiar Enlace", copied = "¡Copiado!", join = "Unirse al Servidor", joinCopied = "Abriendo Discord..." },
+    }
+
+    local HISTORY = {
+        { v = "v3.3", date = "Nov 22, 2026",
+            EN = {"Adjusted interface, Auto Farm added", "Several bugs fixed", "Soon, new updates may bring small tweaks and improvements."},
+            PT = {"Interface ajustada, Auto Farm adicionado", "Diversos bugs corrigidos", "Em breve, novas atualizações poderão trazer pequenos ajustes e melhorias."},
+            ES = {"Interfaz ajustada, Auto Farm agregado", "Varios bugs corregidos", "Pronto, nuevas actualizaciones podrán traer pequeños ajustes y mejoras."} },
+        { v = "v3.2", date = "Nov 19, 2026",
+            EN = {"New update. Bugs related to joystick and save system fixed", "New improvements and tweaks added for a more stable and optimized experience", "Enjoy the new Eclipse version."},
+            PT = {"Nova atualização. Bugs relacionados ao analógico e ao sistema de salvamento corrigidos", "Também foram adicionadas novas melhorias e ajustes para proporcionar uma experiência mais estável e otimizada", "Aproveitem a nova versão do Eclipse."},
+            ES = {"Nueva actualización. Bugs del joystick y del sistema de guardado corregidos", "También se agregaron mejoras y ajustes para una experiencia más estable y optimizada", "Disfruten la nueva versión de Eclipse."} },
+        { v = "v3.1", date = "Nov 16, 2026",
+            EN = {"Eclipse updated. Jump buttons, including position and size options, reorganized into a new category called HUD", "New tweaks added in Visual Skins, plus small improvements and optimizations", "Sorry for the delay, thanks for your patience. Next version I will fix some Visual system bugs."},
+            PT = {"Eclipse atualizado. Os botões de pulo, incluindo as opções de alterar a posição e ajustar o tamanho, foram reorganizados em uma nova categoria chamada HUD", "Também foram adicionados novos ajustes em Visual Skins, além de pequenas melhorias e otimizações", "Peço desculpas pela demora, agradeço a paciência. Na próxima versão, pretendo corrigir alguns bugs do sistema Visual."},
+            ES = {"Eclipse actualizado. Los botones de salto, incluyendo posición y tamaño, reorganizados en una nueva categoría llamada HUD", "También se agregaron nuevos ajustes en Visual Skins, además de pequeñas mejoras y optimizaciones", "Perdón por la demora, gracias por la paciencia. En la próxima versión corregiré algunos bugs del sistema Visual."} },
+        { v = "v3.0", date = "Nov 11, 2026",
+            EN = {"New 3.0 update with new Save System added to the menu", "Now you can create, load, overwrite, rename and delete your configs directly in the menu, without losing saved settings", "Skin color customization also added to the menu."},
+            PT = {"Nova atualização 3.0 com o novo Sistema de Save adicionado ao menu", "Agora você pode criar, carregar, sobrescrever, renomear e deletar suas configs direto pelo menu, sem perder suas configurações salvas", "Também foi adicionada a personalização de cor de skin no menu."},
+            ES = {"Nueva actualización 3.0 con el nuevo Sistema de Guardado agregado al menú", "Ahora puedes crear, cargar, sobrescribir, renombrar y eliminar tus configs directo en el menú, sin perder tus configuraciones guardadas", "También se agregó la personalización de color de skin en el menú."} },
+        { v = "v2.9", date = "Nov 10, 2026",
+            EN = {"PT / EN translation revised across the whole menu, including Highlights, Visual, Progress, Textures, Fog, Auto Farm, Advanced, Sounds, Visual Skins, Teleport and Settings", "Visual fixes in the exit popup and menu stability improvements", "Objects and ESP resources working with better performance. Color customization revised, including Fill, Outline and Beast Fill. Menu cleaner, faster and more responsive on mobile."},
+            PT = {"Tradução PT / EN revisada em todo o menu, incluindo Destaques, Visual, Progresso, Texturas, Nevoeiro, Farm Automático, Avançado, Sons, Skins Visuais, Teleporte e Configuração", "Também foram realizadas correções visuais no popup de saída e melhorias de estabilidade no menu", "Os recursos dos Objetos e o ESP estão funcionando com melhor desempenho. A personalização de cores foi revisada, incluindo Preencher, Contorno e Preencher Fera. Menu mais limpo, rápido e responsivo em dispositivos mobile."},
+            ES = {"Traducción PT / EN revisada en todo el menú, incluyendo Destaques, Visual, Progreso, Texturas, Niebla, Farm Automático, Avanzado, Sonidos, Skins Visuales, Teletransporte y Configuración", "También se realizaron correcciones visuales en el popup de salida y mejoras de estabilidad en el menú", "Los recursos de Objetos y el ESP funcionan con mejor rendimiento. Personalización de colores revisada, incluyendo Relleno, Contorno y Relleno Fera. Menú más limpio, rápido y responsivo en móvil."} },
+    }
+
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "FTF_InfoOverlay"
+    screenGui.ResetOnSpawn = false
+    screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    screenGui.DisplayOrder = 20000
+    screenGui.IgnoreGuiInset = true
+    screenGui.Parent = playerGui
+
+    local bg = Instance.new("Frame", screenGui)
+    bg.Size = UDim2.new(1, 0, 1, 0)
+    bg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    bg.BackgroundTransparency = 0.35
+    bg.Visible = false
+    bg.Active = true
+    bg.ZIndex = 20000
+    local main = Instance.new("Frame", bg)
+    main.Size = UDim2.new(0.92, 0, 0.82, 0)
+    main.BackgroundTransparency = 1
+    main.AnchorPoint = Vector2.new(0.5, 0.5)
+    main.Position = UDim2.new(0.5, 0, 0.53, 0)
+    main.ZIndex = 20001
+    local layout = Instance.new("UIListLayout", main)
+    layout.FillDirection = Enum.FillDirection.Horizontal
+    layout.Padding = UDim.new(0, 6)
+    layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    layout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+    local panelsList = {}
+
+    local function CreatePanel(title, widthScale)
+        local panel = Instance.new("Frame", main)
+        panel.Size = UDim2.new(widthScale, 0, 1, 0)
+        panel.BackgroundColor3 = Color3.fromRGB(8, 8, 8)
+        panel.BackgroundTransparency = 0
+        panel.BorderSizePixel = 0
+        panel.ClipsDescendants = true
+        panel.ZIndex = 20002
+        Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 8)
+        local s = Instance.new("UIStroke", panel)
+        s.Color = Color3.fromRGB(50, 50, 50)
+        s.Thickness = 1
+        local header = Instance.new("TextLabel", panel)
+        header.Size = UDim2.new(1, -20, 0, 24)
+        header.Position = UDim2.new(0, 10, 0, 6)
+        header.BackgroundTransparency = 1
+        header.Text = title
+        header.Font = Enum.Font.GothamBold
+        header.TextSize = 11
+        header.TextColor3 = Color3.fromRGB(255, 255, 255)
+        header.TextXAlignment = Enum.TextXAlignment.Left
+        header.ZIndex = 20003
+        local line = Instance.new("Frame", panel)
+        line.Size = UDim2.new(1, -20, 0, 1)
+        line.Position = UDim2.new(0, 10, 0, 32)
+        line.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+        line.BorderSizePixel = 0
+        local content = Instance.new("Frame", panel)
+        content.Size = UDim2.new(1, -20, 1, -38)
+        content.Position = UDim2.new(0, 10, 0, 38)
+        content.BackgroundTransparency = 1
+        content.ClipsDescendants = true
+        content.ZIndex = 20003
+        table.insert(panelsList, panel)
+        return panel, content, header
+    end
+
+    local _, p1, header1 = CreatePanel(T.EN.userInfo, 0.27)
+    local p1Layout = Instance.new("UIListLayout", p1)
+    p1Layout.FillDirection = Enum.FillDirection.Vertical
+    p1Layout.Padding = UDim.new(0, 2)
+    p1Layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    local avatarBox = Instance.new("Frame", p1)
+    avatarBox.Size = UDim2.new(0, 62, 0, 62)
+    avatarBox.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+    Instance.new("UICorner", avatarBox).CornerRadius = UDim.new(0, 8)
+    local avatar = Instance.new("ImageLabel", avatarBox)
+    avatar.Size = UDim2.new(1, -6, 1, -6)
+    avatar.Position = UDim2.new(0, 3, 0, 3)
+    avatar.BackgroundTransparency = 1
+    avatar.Image = "rbxthumb://type=AvatarHeadShot&id="..LocalPlayer.UserId.."&w=150&h=150"
+    Instance.new("UICorner", avatar).CornerRadius = UDim.new(0, 6)
+    local nameLabel = Instance.new("TextLabel", p1)
+    nameLabel.Size = UDim2.new(1, 0, 0, 18)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Text = LocalPlayer.DisplayName ~= "" and LocalPlayer.DisplayName or LocalPlayer.Name
+    nameLabel.Font = Enum.Font.GothamBold
+    nameLabel.TextSize = 12
+    nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+    local userLabel = Instance.new("TextLabel", p1)
+    userLabel.Size = UDim2.new(1, 0, 0, 12)
+    userLabel.BackgroundTransparency = 1
+    userLabel.Text = "@"..LocalPlayer.Name
+    userLabel.Font = Enum.Font.Gotham
+    userLabel.TextSize = 9
+    userLabel.TextColor3 = Color3.fromRGB(130, 130, 130)
+    local function AddInfoRow(parent, left, right)
+        local row = Instance.new("Frame", parent)
+        row.Size = UDim2.new(1, 0, 0, 18)
+        row.BackgroundTransparency = 1
+        local l = Instance.new("TextLabel", row)
+        l.Size = UDim2.new(0.5, 0, 1, 0)
+        l.BackgroundTransparency = 1
+        l.Text = left
+        l.Font = Enum.Font.Gotham
+        l.TextSize = 10
+        l.TextColor3 = Color3.fromRGB(120, 120, 120)
+        l.TextXAlignment = Enum.TextXAlignment.Left
+        local r = Instance.new("TextLabel", row)
+        r.Size = UDim2.new(0.5, 0, 1, 0)
+        r.Position = UDim2.new(0.5, 0, 0, 0)
+        r.BackgroundTransparency = 1
+        r.Text = right
+        r.Font = Enum.Font.GothamBold
+        r.TextSize = 10
+        r.TextColor3 = Color3.fromRGB(255, 255, 255)
+        r.TextXAlignment = Enum.TextXAlignment.Right
+        return r, l
+    end
+    AddInfoRow(p1, T.EN.executor, "Delta")
+    AddInfoRow(p1, T.EN.device, "Mobile")
+    local fpsRow, fpsLabel = AddInfoRow(p1, T.EN.fps, "61 fps")
+    local pingRow, pingLabel = AddInfoRow(p1, T.EN.ping, "84 ms")
+    local _, tzLabel = AddInfoRow(p1, T.EN.timezone, "-03")
+    local flex = Instance.new("Frame", p1)
+    flex.Size = UDim2.new(1, 0, 0, 8)
+    flex.BackgroundTransparency = 1
+    local timeBox = Instance.new("Frame", p1)
+    timeBox.Size = UDim2.new(1, 0, 0, 72)
+    timeBox.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+    Instance.new("UICorner", timeBox).CornerRadius = UDim.new(0, 8)
+    local timeLabel = Instance.new("TextLabel", timeBox)
+    timeLabel.Size = UDim2.new(1, 0, 0, 24)
+    timeLabel.Position = UDim2.new(0, 0, 0, 14)
+    timeLabel.BackgroundTransparency = 1
+    timeLabel.Text = "05:11:25 PM"
+    timeLabel.Font = Enum.Font.GothamBold
+    timeLabel.TextSize = 15
+    timeLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    local dateLabel = Instance.new("TextLabel", timeBox)
+    dateLabel.Size = UDim2.new(1, 0, 0, 16)
+    dateLabel.Position = UDim2.new(0, 0, 0, 38)
+    dateLabel.BackgroundTransparency = 1
+    dateLabel.Text = "June 08, 2026"
+    dateLabel.Font = Enum.Font.Gotham
+    dateLabel.TextSize = 10
+    dateLabel.TextColor3 = Color3.fromRGB(120, 120, 120)
+
+    local p2Panel, p2, header2 = CreatePanel(T.EN.community, 0.42)
+    header2.Size = UDim2.new(0, 120, 0, 24)
+    local topRight = Instance.new("Frame", p2Panel)
+    topRight.Size = UDim2.new(0, 160, 0, 30)
+    topRight.Position = UDim2.new(1, -170, 0, 4)
+    topRight.BackgroundTransparency = 1
+    topRight.ZIndex = 20005
+    local topRightLayout = Instance.new("UIListLayout", topRight)
+    topRightLayout.FillDirection = Enum.FillDirection.Horizontal
+    topRightLayout.Padding = UDim.new(0, 6)
+    topRightLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+    topRightLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+    local langBtns = {}
+    for _, code in ipairs({"EN", "PT", "ES"}) do
+        local b = Instance.new("TextButton", topRight)
+        b.Size = UDim2.new(0, 32, 0, 28)
+        b.BackgroundTransparency = 1
+        b.Text = code
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 11
+        b.TextColor3 = code == "EN" and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(160, 160, 160)
+        b.AutoButtonColor = false
+        b.ZIndex = 20006
+        langBtns[code] = b
+    end
+    local closeBtnTop = Instance.new("TextButton", topRight)
+    closeBtnTop.Size = UDim2.new(0, 32, 0, 28)
+    closeBtnTop.BackgroundTransparency = 1
+    closeBtnTop.Text = "X"
+    closeBtnTop.Font = Enum.Font.GothamBold
+    closeBtnTop.TextSize = 13
+    closeBtnTop.TextColor3 = Color3.fromRGB(255, 255, 255)
+    closeBtnTop.AutoButtonColor = false
+    closeBtnTop.ZIndex = 20006
+
+    local p2Layout = Instance.new("UIListLayout", p2)
+    p2Layout.FillDirection = Enum.FillDirection.Vertical
+    p2Layout.Padding = UDim.new(0, 6)
+    p2Layout.VerticalAlignment = Enum.VerticalAlignment.Top
+
+    local function CreateDiscordBox(parent, leftIconId, serverIconId, titleText, descText, url)
+        local box = Instance.new("Frame", parent)
+        box.Size = UDim2.new(1, 0, 0, 132)
+        box.BackgroundColor3 = Color3.fromRGB(14, 14, 14)
+        Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+        local topRow = Instance.new("Frame", box)
+        topRow.Size = UDim2.new(1, -20, 0, 72)
+        topRow.Position = UDim2.new(0, 10, 0, 8)
+        topRow.BackgroundTransparency = 1
+        local leftIcon = Instance.new("ImageLabel", topRow)
+        leftIcon.Size = UDim2.new(0, 28, 0, 28)
+        leftIcon.BackgroundTransparency = 1
+        leftIcon.Image = "rbxassetid://"..leftIconId
+        leftIcon.ScaleType = Enum.ScaleType.Fit
+        local title = Instance.new("TextLabel", topRow)
+        title.Size = UDim2.new(1, -36 - 48, 0, 16)
+        title.Position = UDim2.new(0, 36, 0, 0)
+        title.BackgroundTransparency = 1
+        title.Text = titleText
+        title.Font = Enum.Font.GothamBold
+        title.TextSize = 11
+        title.TextColor3 = Color3.fromRGB(255, 255, 255)
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.TextTruncate = Enum.TextTruncate.AtEnd
+        local desc = Instance.new("TextLabel", topRow)
+        desc.Size = UDim2.new(1, -36 - 48, 0, 54)
+        desc.Position = UDim2.new(0, 36, 0, 17)
+        desc.BackgroundTransparency = 1
+        desc.Text = descText
+        desc.Font = Enum.Font.Gotham
+        desc.TextSize = 9
+        desc.TextColor3 = Color3.fromRGB(160, 160, 160)
+        desc.TextXAlignment = Enum.TextXAlignment.Left
+        desc.TextYAlignment = Enum.TextYAlignment.Top
+        local serverIcon = Instance.new("ImageLabel", topRow)
+        serverIcon.Size = UDim2.new(0, 42, 0, 42)
+        serverIcon.Position = UDim2.new(1, -42, 0, 14)
+        serverIcon.BackgroundTransparency = 1
+        serverIcon.Image = "rbxassetid://"..serverIconId
+        serverIcon.ScaleType = Enum.ScaleType.Crop
+        local btnRow = Instance.new("Frame", box)
+        btnRow.Size = UDim2.new(1, -20, 0, 32)
+        btnRow.Position = UDim2.new(0, 10, 0, 90)
+        btnRow.BackgroundTransparency = 1
+        local btnLayout = Instance.new("UIListLayout", btnRow)
+        btnLayout.FillDirection = Enum.FillDirection.Horizontal
+        btnLayout.Padding = UDim.new(0, 8)
+        btnLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        local copyBtn = Instance.new("TextButton", btnRow)
+        copyBtn.Size = UDim2.new(0.5, -4, 1, 0)
+        copyBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+        copyBtn.Text = T[LANG].copy
+        copyBtn.Font = Enum.Font.GothamBold
+        copyBtn.TextSize = 10
+        copyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        copyBtn.AutoButtonColor = false
+        Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0, 6)
+        copyBtn.MouseButton1Click:Connect(function()
+            if setclipboard then setclipboard(url) end
+            copyBtn.Text = T[LANG].copied
+            task.wait(1.5)
+            copyBtn.Text = T[LANG].copy
+        end)
+        local joinBtn = Instance.new("TextButton", btnRow)
+        joinBtn.Size = UDim2.new(0.5, -4, 1, 0)
+        joinBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        joinBtn.Text = T[LANG].join
+        joinBtn.Font = Enum.Font.GothamBold
+        joinBtn.TextSize = 10
+        joinBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+        joinBtn.AutoButtonColor = false
+        Instance.new("UICorner", joinBtn).CornerRadius = UDim.new(0, 6)
+        joinBtn.MouseButton1Click:Connect(function()
+            if setclipboard then setclipboard(url) end
+            pcall(function() GuiService:OpenBrowserWindow(url) end)
+            joinBtn.Text = T[LANG].joinCopied
+            task.wait(1.5)
+            joinBtn.Text = T[LANG].join
+        end)
+        return box, title, desc, copyBtn, joinBtn
+    end
+
+    local _, oldTitle, oldDesc, oldCopy, oldJoin = CreateDiscordBox(p2, OLD_DIALOGO_ICON_ID, OLD_SERVER_ICON_ID, T.EN.discordTitle, T.EN.discord1.."\n"..T.EN.discord2.."\n"..T.EN.discord3.."\n"..T.EN.discord4.."\n"..T.EN.discord5, OLD_DISCORD_URL)
+    local _, newTitle, newDesc, newCopy, newJoin = CreateDiscordBox(p2, NEW_ESPADA_ICON_ID, NEW_SERVER_ICON_ID, T.EN.newDiscordTitle, T.EN.newDiscord1.."\n"..T.EN.newDiscord2.."\n"..T.EN.newDiscord3.."\n"..T.EN.newDiscord4.."\n"..T.EN.newDiscord5, NEW_DISCORD_URL)
+
+    local _, p3, header3 = CreatePanel(T.EN.history, 0.31)
+    local scroll = Instance.new("ScrollingFrame", p3)
+    scroll.Size = UDim2.new(1, 0, 1, 0)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 4
+    scroll.ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80)
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+    local scrollLayout = Instance.new("UIListLayout", scroll)
+    scrollLayout.Padding = UDim.new(0, 8)
+    scrollLayout.FillDirection = Enum.FillDirection.Vertical
+    local function BuildHistory()
+        for _, c in ipairs(scroll:GetChildren()) do
+            if c:IsA("Frame") then c:Destroy() end
+        end
+        for _, entry in ipairs(HISTORY) do
+            local f = Instance.new("Frame", scroll)
+            f.Size = UDim2.new(1, -6, 0, 0)
+            f.BackgroundTransparency = 1
+            f.AutomaticSize = Enum.AutomaticSize.Y
+            local fl = Instance.new("UIListLayout", f)
+            fl.FillDirection = Enum.FillDirection.Vertical
+            fl.Padding = UDim.new(0, 2)
+            local t = Instance.new("TextLabel", f)
+            t.Size = UDim2.new(1, 0, 0, 16)
+            t.BackgroundTransparency = 1
+            t.Text = entry.v.." • "..entry.date
+            t.Font = Enum.Font.GothamBold
+            t.TextSize = 10
+            t.TextColor3 = Color3.fromRGB(255, 255, 255)
+            t.TextXAlignment = Enum.TextXAlignment.Left
+            for _, txt in ipairs(entry[LANG]) do
+                local lbl = Instance.new("TextLabel", f)
+                lbl.Size = UDim2.new(1, -8, 0, 0)
+                lbl.BackgroundTransparency = 1
+                lbl.Text = "• "..txt
+                lbl.Font = Enum.Font.Gotham
+                lbl.TextSize = 9
+                lbl.TextColor3 = Color3.fromRGB(165, 165, 165)
+                lbl.TextXAlignment = Enum.TextXAlignment.Left
+                lbl.TextYAlignment = Enum.TextYAlignment.Top
+                lbl.TextWrapped = true
+                lbl.AutomaticSize = Enum.AutomaticSize.Y
+            end
+            local sep = Instance.new("Frame", f)
+            sep.Size = UDim2.new(1, 0, 0, 1)
+            sep.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+            sep.BorderSizePixel = 0
+        end
+    end
+    BuildHistory()
+    local function SetLanguage(code)
+        LANG = code
+        local t = T[code]
+        header1.Text = t.userInfo
+        header2.Text = t.community
+        header3.Text = t.history
+        fpsLabel.Text = t.fps
+        pingLabel.Text = t.ping
+        tzLabel.Text = t.timezone
+        oldTitle.Text = t.discordTitle
+        oldDesc.Text = t.discord1.."\n"..t.discord2.."\n"..t.discord3.."\n"..t.discord4.."\n"..t.discord5
+        newTitle.Text = t.newDiscordTitle
+        newDesc.Text = t.newDiscord1.."\n"..t.newDiscord2.."\n"..t.newDiscord3.."\n"..t.newDiscord4.."\n"..t.newDiscord5
+        oldCopy.Text = t.copy
+        oldJoin.Text = t.join
+        newCopy.Text = t.copy
+        newJoin.Text = t.join
+        for k, btn in pairs(langBtns) do
+            btn.TextColor3 = (k == code) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(160, 160, 160)
+        end
+        BuildHistory()
+    end
+    for code, btn in pairs(langBtns) do
+        btn.MouseButton1Click:Connect(function() SetLanguage(code) end)
+    end
+    SetLanguage("EN")
+
+    local isOpen = false
+    local animating = false
+
+    local function PlayOpenAnim()
+        bg.Visible = true
+        for _, panel in ipairs(panelsList) do
+            panel.BackgroundTransparency = 0
+            local stroke = panel:FindFirstChildOfClass("UIStroke")
+            if stroke then stroke.Transparency = 0 end
+        end
+        main.Size = UDim2.new(0.85, 0, 0.75, 0)
+        main.Position = UDim2.new(0.5, 0, 0.55, 0)
+        bg.BackgroundTransparency = 1
+        TweenService:Create(bg, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.35 }):Play()
+        TweenService:Create(main, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(0.92, 0, 0.82, 0), Position = UDim2.new(0.5, 0, 0.53, 0) }):Play()
+    end
+
+    local function PlayCloseAnim(callback)
+        local upTween = TweenService:Create(main, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Position = UDim2.new(0.5, 0, 0.51, 0),
+            Size = UDim2.new(0.93, 0, 0.83, 0),
+        })
+        upTween:Play()
+        upTween.Completed:Wait()
+
+        local downInfo = TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
+        local mainTween = TweenService:Create(main, downInfo, {
+            Position = UDim2.new(0.5, 0, 0.62, 0),
+            Size = UDim2.new(0.78, 0, 0.68, 0),
+        })
+        local bgTween = TweenService:Create(bg, downInfo, { BackgroundTransparency = 1 })
+
+        for _, panel in ipairs(panelsList) do
+            TweenService:Create(panel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { BackgroundTransparency = 1 }):Play()
+            local stroke = panel:FindFirstChildOfClass("UIStroke")
+            if stroke then TweenService:Create(stroke, TweenInfo.new(0.3), { Transparency = 1 }):Play() end
+        end
+
+        mainTween:Play()
+        bgTween:Play()
+        mainTween.Completed:Wait()
+
+        bg.Visible = false
+        bg.BackgroundTransparency = 0.35
+        main.Size = UDim2.new(0.92, 0, 0.82, 0)
+        main.Position = UDim2.new(0.5, 0, 0.53, 0)
+        for _, panel in ipairs(panelsList) do
+            panel.BackgroundTransparency = 0
+            local stroke = panel:FindFirstChildOfClass("UIStroke")
+            if stroke then stroke.Transparency = 0 end
+        end
+        if callback then callback() end
+    end
+
+    local function Toggle()
+        if animating then return end
+        isOpen = not isOpen
+        if isOpen then
+            PlayOpenAnim()
+        else
+            animating = true
+            task.spawn(function()
+                PlayCloseAnim(function()
+                    animating = false
+                end)
+            end)
+        end
+    end
+
+    _G.FTFInfoToggle = Toggle
+    _G.FTFInfoOpen = function() if not isOpen then Toggle() end end
+    _G.FTFInfoClose = function() if isOpen then Toggle() end end
+    closeBtnTop.MouseButton1Click:Connect(Toggle)
+
+    local lastTick = tick()
+    local frames = 0
+    RunService.RenderStepped:Connect(function()
+        if not isOpen then return end
+        frames += 1
+        if tick() - lastTick >= 0.5 then
+            local fps = math.floor(frames / (tick() - lastTick))
+            frames = 0
+            lastTick = tick()
+            fpsRow.Text = fps.." fps"
+            local ping = 0
+            pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
+            pingRow.Text = ping.." ms"
+        end
+        local now = os.date("*t")
+        local hour = now.hour
+        local ampm = "AM"
+        if hour >= 12 then ampm = "PM" end
+        if hour == 0 then hour = 12 elseif hour > 12 then hour -= 12 end
+        timeLabel.Text = string.format("%02d:%02d:%02d %s", hour, now.min, now.sec, ampm)
+        dateLabel.Text = os.date("%B %d, %Y")
+    end)
+
+    bg.Visible = false
+    if not jaMostrou then
+        task.spawn(function()
+            task.wait(1)
+            MarcarComoMostrado()
+            if not isOpen then Toggle() end
+        end)
+    end
+end
+
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local UIS = game:GetService("UserInputService")
@@ -330,7 +892,7 @@ version.Position = UDim2.new(0, 110, 0, 6)
 version.BackgroundTransparency = 1
 version.TextXAlignment = Enum.TextXAlignment.Left
 version.TextYAlignment = Enum.TextYAlignment.Bottom
-version.Text = "/ Version 3.3"
+version.Text = "/ Version 3.4"
 version.TextSize = 16
 version.Font = Enum.Font.GothamBold
 version.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -372,7 +934,7 @@ subtitle.TextColor3 = Color3.fromRGB(140, 140, 140)
 local searchBox = Instance.new("Frame", topbar)
 searchBox.Name = "SearchBox"
 searchBox.Size = UDim2.new(0, 90, 0, 23)
-searchBox.Position = UDim2.new(1, -245, 0, 8)
+searchBox.Position = UDim2.new(1, -285, 0, 8)
 searchBox.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 searchBox.BackgroundTransparency = 0.65
 searchBox.BorderSizePixel = 0
@@ -399,6 +961,24 @@ searchInput.TextSize = 11
 searchInput.Font = Enum.Font.GothamBold
 searchInput.TextXAlignment = Enum.TextXAlignment.Left
 searchInput.ClearTextOnFocus = false
+
+local discordBtn = Instance.new("ImageButton", topbar)
+discordBtn.Name = "DiscordBtn"
+discordBtn.Size = UDim2.new(0, 21, 0, 21)
+discordBtn.Position = UDim2.new(1, -178, 0, 8)
+discordBtn.BackgroundTransparency = 1
+discordBtn.BorderSizePixel = 0
+discordBtn.Image = "rbxassetid://7948857489"
+discordBtn.ScaleType = Enum.ScaleType.Fit
+discordBtn.AutoButtonColor = false
+discordBtn.Selectable = false
+discordBtn.ZIndex = 10000
+
+discordBtn.MouseButton1Click:Connect(function()
+    if _G.FTFInfoToggle then
+        _G.FTFInfoToggle()
+    end
+end)
 
 local langBtn = Instance.new("TextButton", topbar)
 langBtn.Size = UDim2.new(0, 32, 0, 28)
@@ -585,7 +1165,7 @@ end
 
 task.spawn(function()
     task.wait(2)
-    Notify("FTF Eclipse V3.3", "Welcome, " .. game.Players.LocalPlayer.Name .. ".", 4)
+    Notify("FTF Eclipse V3.4", "Welcome, " .. game.Players.LocalPlayer.Name .. ".", 4)
 end)
 
 local CROSSHAIR_SIZE = 26
@@ -696,7 +1276,7 @@ local versionText = Instance.new("TextLabel", bottomBar)
 versionText.Size = UDim2.new(0.5, -10, 1, 0)
 versionText.Position = UDim2.new(0.5, 0, 0, 0)
 versionText.BackgroundTransparency = 1
-versionText.Text = "FTF Eclipse V3.3 ".. deviceType.. " ┃ Thank you for using FTF Eclipse."
+versionText.Text = "FTF Eclipse V3.4 ".. deviceType.. " ┃ Thank you for using FTF Eclipse."
 versionText.Font = Enum.Font.GothamBold
 versionText.TextSize = 10
 versionText.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -795,7 +1375,6 @@ local function CreateToggle(parent, text, default, callback)
 
     return toggleFrame
 end
-
 
 local tabs = {
 	{Name = "Highlights", Icon = "rbxassetid://98889659045683"},
@@ -12013,7 +12592,7 @@ do
             local ok, col = pcall(function() return Color3.fromHex(hex) end)
             if ok and col then
                 ApplyShineColor(col)
-                Notify("FTF Eclipse V3.3", "Shine color applied!", 3)
+                Notify("FTF Eclipse V3.4", "Shine color applied!", 3)
             end
         end
     end)
@@ -12875,7 +13454,7 @@ local Translation = {
 		ShowPing = "Show Ping",
 		ShowCPU = "Show CPU",
 		TextBoxLabel = "TextBox",
-		ThanksFooter = "FTF Eclipse V3.3 Mobile | Thank you for using FTF Eclipse.",
+		ThanksFooter = "FTF Eclipse V3.4 Mobile | Thank you for using FTF Eclipse.",
 		SaveSystem = "Save System",
 		Config = "Config",
 		ConfigName = "Config name",
@@ -13111,7 +13690,7 @@ local Translation = {
 		ShowPing = "Mostrar Ping",
 		ShowCPU = "Mostrar CPU",
 		TextBoxLabel = "Caixa de Texto",
-		ThanksFooter = "FTF Eclipse V3.3 Mobile | Obrigado por usar FTF Eclipse.",
+		ThanksFooter = "FTF Eclipse V3.4 Mobile | Obrigado por usar FTF Eclipse.",
 		SaveSystem = "Sistema de Save",
 		Config = "Config",
 		ConfigName = "Nome da config",
@@ -13381,8 +13960,8 @@ local TextToKey = {
 	["Show Ping"] = "ShowPing", ["Mostrar Ping"] = "ShowPing",
 	["Show CPU"] = "ShowCPU", ["Mostrar CPU"] = "ShowCPU",
 	["TextBox"] = "TextBoxLabel", ["Caixa de Texto"] = "TextBoxLabel",
-	["FTF Eclipse V3.3 Mobile | Thank you for using FTF Eclipse."] = "ThanksFooter",
-	["FTF Eclipse V3.3 Mobile | Obrigado por usar FTF Eclipse."] = "ThanksFooter",
+	["FTF Eclipse V3.4 Mobile | Thank you for using FTF Eclipse."] = "ThanksFooter",
+	["FTF Eclipse V3.4 Mobile | Obrigado por usar FTF Eclipse."] = "ThanksFooter",
 	["Save System"] = "SaveSystem",
 	["Save / Load"] = "SaveSystem",
 	["Config"] = "Config",
