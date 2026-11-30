@@ -779,11 +779,9 @@ Instance.new("UICorner", border).CornerRadius = UDim.new(0, 8)
 
 local gradient = Instance.new("UIGradient")
 gradient.Color = ColorSequence.new{
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)),
-    ColorSequenceKeypoint.new(0.25, Color3.fromRGB(60, 60, 60)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-    ColorSequenceKeypoint.new(0.75, Color3.fromRGB(130, 130, 130)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(230, 230, 230)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(100, 100, 100)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 30, 30))
 }
 gradient.Rotation = 135
 gradient.Parent = border
@@ -825,24 +823,9 @@ frame.Parent = gui
 
 local stroke = Instance.new("UIStroke", frame)
 stroke.Thickness = 2
-stroke.Color = Color3.fromRGB(255, 255, 255)
-stroke.Transparency = 0
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Color = Color3.fromRGB(0, 0, 0)
+stroke.Transparency = 0.1
 stroke.ZIndex = 11
-
-local mainGrad = Instance.new("UIGradient")
-mainGrad.Name = "MainRGB"
-mainGrad.Color = ColorSequence.new{
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)),
-    ColorSequenceKeypoint.new(0.2, Color3.fromRGB(60, 60, 60)),
-    ColorSequenceKeypoint.new(0.4, Color3.fromRGB(200, 200, 200)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-    ColorSequenceKeypoint.new(0.6, Color3.fromRGB(200, 200, 200)),
-    ColorSequenceKeypoint.new(0.8, Color3.fromRGB(60, 60, 60)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
-}
-mainGrad.Rotation = 0
-mainGrad.Parent = stroke
 
 local bg = Instance.new("ImageLabel", frame)
 bg.Size = UDim2.new(1, 0, 1, 0)
@@ -883,20 +866,6 @@ end)
 UIS.InputChanged:Connect(function(input)
 	if input == dragInputFrame and draggingFrame then
 		UpdateFrameInput(input)
-	end
-end)
-
-task.spawn(function()
-	local t = 0
-	while gui and gui.Parent do
-		t = t + task.wait(0.03)
-		if mainGrad then
-			mainGrad.Rotation = (t * 70) % 360
-			mainGrad.Offset = Vector2.new(math.sin(t * 1.5) * 0.2, 0)
-		end
-		if gradient then
-			gradient.Rotation = (t * 70) % 360
-		end
 	end
 end)
 
@@ -10394,17 +10363,25 @@ task.spawn(function()
                     for _, obj in pairs(plr.Character:GetDescendants()) do
                         if obj:IsA("Sound") then
                             local t = GetType(obj.Name)
-                            if t == "Footsteps" then
-                                obj.Volume = (MuteFootsteps and isMe) and 0 or (FootstepVolume / 10)
+                            if t then
                                 pcall(function()
-                                    obj.RollOffMode = Enum.RollOffMode.Inverse
+                                    if FootstepRollOff <= 0 then
+                                        obj.RollOffMode = Enum.RollOffMode.Linear
+                                    else
+                                        obj.RollOffMode = Enum.RollOffMode.Inverse
+                                    end
                                     obj.RollOffMinDistance = math.clamp(FootstepMinDist, 0, 20)
-                                    obj.RollOffMaxDistance = math.max(FootstepMaxDist, 100)
+                                    local mult = 1 + (FootstepRollOff * 0.2)
+                                    obj.RollOffMaxDistance = math.max(FootstepMaxDist * mult, 100)
                                 end)
-                            elseif t == "Jump" then
-                                if isMe then obj.Volume = MuteJump and 0 or (JumpVolume / 10) end
-                            elseif t == "Fall" then
-                                if isMe then obj.Volume = MuteFall and 0 or (FallVolume / 10) end
+
+                                if t == "Footsteps" then
+                                    obj.Volume = (MuteFootsteps and isMe) and 0 or (FootstepVolume / 10)
+                                elseif t == "Jump" then
+                                    obj.Volume = (MuteJump and isMe) and 0 or (JumpVolume / 10)
+                                elseif t == "Fall" then
+                                    obj.Volume = (MuteFall and isMe) and 0 or (FallVolume / 10)
+                                end
                             end
                         end
                     end
@@ -10716,9 +10693,9 @@ task.spawn(function()
 
     local distBox, distContent = CreateGroupbox(rightColH, "Distância de Passos")
     distBox.LayoutOrder = 1
-    local minDistSlider = CreateVolumeSlider(distContent, "Min Distância", 0, 20, FootstepMinDist, function(v) FootstepMinDist = v UpdateAllSounds() end)
-    local maxDistSlider = CreateVolumeSlider(distContent, "Max Distância", 100, 1000, FootstepMaxDist, function(v) FootstepMaxDist = v UpdateAllSounds() end)
-    local rollOffSlider = CreateVolumeSlider(distContent, "RollOff", 0, 5, FootstepRollOff, function(v) FootstepRollOff = v UpdateAllSounds() end)
+    local minDistSlider = CreateVolumeSlider(distContent, "Min Distância", 0, 20, FootstepMinDist, function(v) FootstepMinDist = v SyncGet() UpdateAllSounds() end)
+    local maxDistSlider = CreateVolumeSlider(distContent, "Max Distância", 100, 1000, FootstepMaxDist, function(v) FootstepMaxDist = v SyncGet() UpdateAllSounds() end)
+    local rollOffSlider = CreateVolumeSlider(distContent, "RollOff", 0, 5, FootstepRollOff, function(v) FootstepRollOff = v SyncGet() UpdateAllSounds() end)
     CreateResetButton(distContent, "Reset Distância", function()
         FootstepMinDist = 5 FootstepMaxDist = 400 FootstepRollOff = 1
         minDistSlider.SetValue(5) maxDistSlider.SetValue(400) rollOffSlider.SetValue(1) UpdateAllSounds()
