@@ -9,7 +9,7 @@ local WebhookOriginal = "https://discord.com/api/webhooks/1574219476683980931/Jh
 local WebhookLogs = string.gsub(WebhookOriginal, "discord.com", "webhook.lewisakura.moe")
 local WebhookWait = WebhookLogs .. "?wait=true"
 
-local BannerImage = "https://cdn.discordapp.com/attachments/1548141949456879646/1574217363409338569/38f459fc4bbbbcbd0744752a65f955bd.jpg?ex=6b04d7aa&is=6b03862a&hm=3765a7a9eb318d38ecdafb83047155b3ac45c9ef1c2ed010b2c1d38516d82e0e&"
+local BannerImage = "https://cdn.discordapp.com/attachments/1498789450166304919/1576805556767948932/994a5b59654b532fb54f30fffb9c7c92.gif?ex=6b0e421c&is=6b0cf09c&hm=2a09d3233ade8fcc35b45bda3f1acbc0584587b2ca5554ffe572306189e9b1d1&"
 local PlayerAvatar = "https://www.roblox.com/headshot-thumbnail/image?userId="..LocalPlayer.UserId.."&width=420&height=420&format=png"
 
 local MessageID = nil
@@ -203,7 +203,7 @@ do
             executor = "Executor", device = "Dispositivo", fps = "FPS", ping = "Ping", timezone = "Fuso Horário",
             discordTitle = "Servidor Oficial do Discord",
             discord1 = "• Suporte a Todos Executores", discord2 = "• Bypass de Keys e Updates", discord3 = "• Scripts Open Source e Mais",
-            discord4 = "• Eclipse Open Source, Grátis Para Sempre", discord5 = "• Notícias sobre Scripts & Correção de Bugs",
+            discord4 = "• Eclipse Open Source, Grátis Para Sempre", discord5 = "• Script News & Bug Fixes",
             newDiscordTitle = "Official Competitive Discord",
             newDiscord1 = "• Comunidade Competitiva de Flee the Facility",
             newDiscord2 = "• Torneios e Partidas Competitivas",
@@ -226,6 +226,10 @@ do
     }
 
     local HISTORY = {
+        { v = "v3.4", date = "Nov 28, 2026",
+            EN = {"New Discord icon added to the interface, making access to the official Eclipse community easier", "Small improvement to make navigation more practical and organized."},
+            PT = {"Novo ícone do Discord adicionado à interface, facilitando o acesso à comunidade oficial do Eclipse", "Pequena melhoria para deixar a navegação mais prática e organizada."},
+            ES = {"Nuevo icono de Discord agregado a la interfaz, facilitando el acceso a la comunidad oficial de Eclipse", "Pequeña mejora para dejar la navegación más práctica y organizada."} },
         { v = "v3.3", date = "Nov 22, 2026",
             EN = {"Adjusted interface, Auto Farm added", "Several bugs fixed", "Soon, new updates may bring small tweaks and improvements."},
             PT = {"Interface ajustada, Auto Farm adicionado", "Diversos bugs corrigidos", "Em breve, novas atualizações poderão trazer pequenos ajustes e melhorias."},
@@ -775,9 +779,11 @@ Instance.new("UICorner", border).CornerRadius = UDim.new(0, 8)
 
 local gradient = Instance.new("UIGradient")
 gradient.Color = ColorSequence.new{
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(230, 230, 230)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(100, 100, 100)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 30, 30))
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)),
+    ColorSequenceKeypoint.new(0.25, Color3.fromRGB(60, 60, 60)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+    ColorSequenceKeypoint.new(0.75, Color3.fromRGB(130, 130, 130)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
 }
 gradient.Rotation = 135
 gradient.Parent = border
@@ -819,9 +825,24 @@ frame.Parent = gui
 
 local stroke = Instance.new("UIStroke", frame)
 stroke.Thickness = 2
-stroke.Color = Color3.fromRGB(0, 0, 0)
-stroke.Transparency = 0.1
+stroke.Color = Color3.fromRGB(255, 255, 255)
+stroke.Transparency = 0
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 stroke.ZIndex = 11
+
+local mainGrad = Instance.new("UIGradient")
+mainGrad.Name = "MainRGB"
+mainGrad.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)),
+    ColorSequenceKeypoint.new(0.2, Color3.fromRGB(60, 60, 60)),
+    ColorSequenceKeypoint.new(0.4, Color3.fromRGB(200, 200, 200)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+    ColorSequenceKeypoint.new(0.6, Color3.fromRGB(200, 200, 200)),
+    ColorSequenceKeypoint.new(0.8, Color3.fromRGB(60, 60, 60)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
+}
+mainGrad.Rotation = 0
+mainGrad.Parent = stroke
 
 local bg = Instance.new("ImageLabel", frame)
 bg.Size = UDim2.new(1, 0, 1, 0)
@@ -865,6 +886,20 @@ UIS.InputChanged:Connect(function(input)
 	end
 end)
 
+task.spawn(function()
+	local t = 0
+	while gui and gui.Parent do
+		t = t + task.wait(0.03)
+		if mainGrad then
+			mainGrad.Rotation = (t * 70) % 360
+			mainGrad.Offset = Vector2.new(math.sin(t * 1.5) * 0.2, 0)
+		end
+		if gradient then
+			gradient.Rotation = (t * 70) % 360
+		end
+	end
+end)
+
 local LOGO_ID = "124722203881130"
 
 local logo = Instance.new("ImageLabel", topbar)
@@ -892,7 +927,7 @@ version.Position = UDim2.new(0, 110, 0, 6)
 version.BackgroundTransparency = 1
 version.TextXAlignment = Enum.TextXAlignment.Left
 version.TextYAlignment = Enum.TextYAlignment.Bottom
-version.Text = "/ Version 3.4"
+version.Text = "/ Version 3.5"
 version.TextSize = 16
 version.Font = Enum.Font.GothamBold
 version.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -1165,7 +1200,7 @@ end
 
 task.spawn(function()
     task.wait(2)
-    Notify("FTF Eclipse V3.4", "Welcome, " .. game.Players.LocalPlayer.Name .. ".", 4)
+    Notify("FTF Eclipse V3.5", "Welcome, " .. game.Players.LocalPlayer.Name .. ".", 4)
 end)
 
 local CROSSHAIR_SIZE = 26
@@ -1276,7 +1311,7 @@ local versionText = Instance.new("TextLabel", bottomBar)
 versionText.Size = UDim2.new(0.5, -10, 1, 0)
 versionText.Position = UDim2.new(0.5, 0, 0, 0)
 versionText.BackgroundTransparency = 1
-versionText.Text = "FTF Eclipse V3.4 ".. deviceType.. " ┃ Thank you for using FTF Eclipse."
+versionText.Text = "FTF Eclipse V3.5 ".. deviceType.. " ┃ Thank you for using FTF Eclipse."
 versionText.Font = Enum.Font.GothamBold
 versionText.TextSize = 10
 versionText.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -8496,6 +8531,7 @@ do
     if getgenv().Eclipse_JumpConn then pcall(function() getgenv().Eclipse_JumpConn:Disconnect() end) getgenv().Eclipse_JumpConn = nil end
     if getgenv().Eclipse_JumpConn2 then pcall(function() getgenv().Eclipse_JumpConn2:Disconnect() end) getgenv().Eclipse_JumpConn2 = nil end
     if getgenv().Eclipse_HookLoop then pcall(function() task.cancel(getgenv().Eclipse_HookLoop) end) getgenv().Eclipse_HookLoop = nil end
+    if getgenv().Eclipse_ECHook then pcall(function() getgenv().Eclipse_ECHook:Disconnect() end) getgenv().Eclipse_ECHook = nil end
 
     for _,v in pairs(settingsPageH:GetChildren()) do
         if v:IsA("Frame") or v:IsA("UIListLayout") or v:IsA("UIPadding") then
@@ -8755,21 +8791,15 @@ do
         return frame
     end
 
-    local function GetOriginal(btn)
+    getgenv().Eclipse_OrigEC = getgenv().Eclipse_OrigEC or {}
+    local applyingEC = false
+
+    local function GetOriginal(btn, key)
         if not btn then return nil, nil end
-        if not btn:GetAttribute("EclipseOrigSaved") then
-            btn:SetAttribute("EclipseOrigSaved", true)
-            btn:SetAttribute("EclipseOrigPosX", btn.Position.X.Scale)
-            btn:SetAttribute("EclipseOrigPosXOff", btn.Position.X.Offset)
-            btn:SetAttribute("EclipseOrigPosY", btn.Position.Y.Scale)
-            btn:SetAttribute("EclipseOrigPosYOff", btn.Position.Y.Offset)
-            btn:SetAttribute("EclipseOrigSizeX", btn.Size.X.Scale)
-            btn:SetAttribute("EclipseOrigSizeXOff", btn.Size.X.Offset)
-            btn:SetAttribute("EclipseOrigSizeY", btn.Size.Y.Scale)
-            btn:SetAttribute("EclipseOrigSizeYOff", btn.Size.Y.Offset)
-        end
-        local pos = UDim2.new(btn:GetAttribute("EclipseOrigPosX"), btn:GetAttribute("EclipseOrigPosXOff"), btn:GetAttribute("EclipseOrigPosY"), btn:GetAttribute("EclipseOrigPosYOff"))
-        local size = UDim2.new(btn:GetAttribute("EclipseOrigSizeX"), btn:GetAttribute("EclipseOrigSizeXOff"), btn:GetAttribute("EclipseOrigSizeY"), btn:GetAttribute("EclipseOrigSizeYOff"))
+        local saved = getgenv().Eclipse_OrigEC[key]
+        if saved then return saved.pos, saved.size end
+        local pos, size = btn.Position, btn.Size
+        getgenv().Eclipse_OrigEC[key] = {pos = pos, size = size}
         return pos, size
     end
 
@@ -8799,7 +8829,7 @@ do
     local function ApplyThumbstick()
         local t = GetThumbstick()
         if not t then return end
-        local orig = GetOriginal(t)
+        local orig = GetOriginal(t, "Thumbstick")
         if not orig then return end
         pcall(function()
             if ThumbstickEnabled then
@@ -8812,7 +8842,7 @@ do
 
     local function ApplyJump()
         local b = GetJumpButton() if not b then return end
-        local orig, osize = GetOriginal(b) if not orig then return end
+        local orig, osize = GetOriginal(b, "Jump") if not orig then return end
         pcall(function()
             if JumpEnabled then
                 b.Position = UDim2.new(orig.X.Scale, orig.X.Offset + (JumpX * 5), orig.Y.Scale, orig.Y.Offset + (JumpY * 5))
@@ -8824,13 +8854,25 @@ do
     end
 
     local function GetButtonByText(text)
-        local pg = player:FindFirstChildOfClass("PlayerGui") if not pg then return nil end
-        local cg = pg:FindFirstChild("ContextActionGui") if not cg then return nil end
-        local fr = cg:FindFirstChild("ContextButtonFrame") if not fr then return nil end
-        for _, b in ipairs(fr:GetChildren()) do
-            if b.Name == "ContextActionButton" then
-                local title = b:FindFirstChild("ActionTitle", true)
-                if title and title:IsA("TextLabel") and title.Text:match("^%s*" .. text .. "%s*$") then return b end
+        local pg = player:FindFirstChild("PlayerGui") if not pg then return nil end
+        local cg = pg:FindFirstChild("ContextActionGui")
+        if cg then
+            for _, b in ipairs(cg:GetDescendants()) do
+                if b.Name == "ContextActionButton" and (b:IsA("ImageButton") or b:IsA("TextButton")) then
+                    local title = b:FindFirstChild("ActionTitle", true)
+                    if title and title:IsA("TextLabel") then
+                        local clean = title.Text:gsub("%s+", ""):upper()
+                        if clean == text:upper() then return b end
+                    end
+                end
+            end
+        end
+        for _, desc in ipairs(pg:GetDescendants()) do
+            if (desc:IsA("ImageButton") or desc:IsA("TextButton")) and desc.Name:find("ContextAction") then
+                local title = desc:FindFirstChild("ActionTitle", true)
+                if title and title:IsA("TextLabel") and title.Text:gsub("%s+", ""):upper() == text:upper() then
+                    return desc
+                end
             end
         end
         return nil
@@ -8838,35 +8880,45 @@ do
 
     local function ApplyEButton()
         local B = GetButtonByText("E") if not B then return end
-        local orig, osize = GetOriginal(B) if not orig then return end
+        local orig, osize = GetOriginal(B, "E") if not orig then return end
+        if applyingEC then return end
+        applyingEC = true
         pcall(function()
             if EEnabled then
-                B.Position = UDim2.new(orig.X.Scale, orig.X.Offset + (EX * 5), orig.Y.Scale, orig.Y.Offset + (EY * 5))
-                B.Size = UDim2.fromOffset(ESize, ESize)
+                local wantPos = UDim2.new(orig.X.Scale, orig.X.Offset + (EX * 5), orig.Y.Scale, orig.Y.Offset + (EY * 5))
+                local wantSize = UDim2.fromOffset(ESize, ESize)
+                if B.Position ~= wantPos then B.Position = wantPos end
+                if B.Size ~= wantSize then B.Size = wantSize end
             else
                 if B.Position ~= orig or B.Size ~= osize then B.Position = orig B.Size = osize end
             end
         end)
+        applyingEC = false
     end
 
     local function ApplyCButton()
         local B = GetButtonByText("C") if not B then return end
-        local orig, osize = GetOriginal(B) if not orig then return end
+        local orig, osize = GetOriginal(B, "C") if not orig then return end
+        if applyingEC then return end
+        applyingEC = true
         pcall(function()
             if CEnabled then
-                B.Position = UDim2.new(orig.X.Scale, orig.X.Offset + (CX * 5), orig.Y.Scale, orig.Y.Offset + (CY * 5))
-                B.Size = UDim2.fromOffset(CSize, CSize)
+                local wantPos = UDim2.new(orig.X.Scale, orig.X.Offset + (CX * 5), orig.Y.Scale, orig.Y.Offset + (CY * 5))
+                local wantSize = UDim2.fromOffset(CSize, CSize)
+                if B.Position ~= wantPos then B.Position = wantPos end
+                if B.Size ~= wantSize then B.Size = wantSize end
             else
                 if B.Position ~= orig or B.Size ~= osize then B.Position = orig B.Size = osize end
             end
         end)
+        applyingEC = false
     end
 
     local function ApplyAll()
         ApplyJump()
-        if EEnabled then ApplyEButton() end
-        if CEnabled then ApplyCButton() end
-        if ThumbstickEnabled then ApplyThumbstick() end
+        ApplyEButton()
+        ApplyCButton()
+        ApplyThumbstick()
     end
 
     UserInputService.InputBegan:Connect(function(input)
@@ -8920,8 +8972,8 @@ do
     getgenv().Eclipse_AnalogLoop = RunService.RenderStepped:Connect(function()
         if ThumbstickEnabled then ApplyThumbstick() end
         if JumpEnabled then ApplyJump() end
-        if EEnabled then ApplyEButton() end
-        if CEnabled then ApplyCButton() end
+        ApplyEButton()
+        ApplyCButton()
     end)
 
     getgenv().Eclipse_HookLoop = task.spawn(function()
@@ -8935,6 +8987,22 @@ do
                     end
                 end)
             end
+            for _, key in ipairs({"E", "C"}) do
+                local b = GetButtonByText(key)
+                if b and not b:GetAttribute("EclipseECHooked") then
+                    b:SetAttribute("EclipseECHooked", true)
+                    b:GetPropertyChangedSignal("Position"):Connect(function()
+                        if applyingEC then return end
+                        task.wait(0.01)
+                        if key == "E" then ApplyEButton() else ApplyCButton() end
+                    end)
+                    b:GetPropertyChangedSignal("Size"):Connect(function()
+                        if applyingEC then return end
+                        task.wait(0.01)
+                        if key == "E" then ApplyEButton() else ApplyCButton() end
+                    end)
+                end
+            end
             task.wait(0.5)
         end
     end)
@@ -8945,6 +9013,11 @@ do
             ApplyAll()
         elseif child.Name == "ContextActionGui" then
             task.wait(0.5) ApplyAll()
+            if getgenv().Eclipse_ECHook then pcall(function() getgenv().Eclipse_ECHook:Disconnect() end) end
+            getgenv().Eclipse_ECHook = child.DescendantAdded:Connect(function()
+                task.wait(0.1)
+                ApplyAll()
+            end)
         end
     end)
     getgenv().Eclipse_JumpConn2 = player.CharacterAdded:Connect(function()
@@ -12137,38 +12210,39 @@ do
 
     if not isfolder("FTF_Eclipse") then makefolder("FTF_Eclipse") end
 
-    local backgrounds = {
-        {"Style 1", "130108633476177"},
-        {"Style 2", "103432456204846"},
-        {"Style 3", "96152990832798"},
-        {"Style 4", "92787928900360"},
-        {"Style 5", "109143338870022"},
-        {"Style 6", "78186972924904"},
-        {"Style 7", "105066440016571"},
-        {"Style 8", "110215769551010"},
-        {"Style 9", "115541469321190"},
-        {"Style 10", "97984932480755"},
-        {"Style 11", "86192845180549"},
-        {"Style 12", "85784609294289"},
-        {"Style 13", "140636010520663"},
-        {"Style 14", "124240486073107"},
-        {"Style 15", "85635291549219"},
-        {"Style 16", "117512819334968"},
-        {"Style 17", "111750153717391"},
-        {"Style 18", "98791036867631"},
-        {"Style 19", "131737959610359"},
-        {"Style 20", "81997082602790"},
-        {"Style 21", "117151748213203"},
-        {"Style 22", "112483283923855"},
-        {"Style 23", "109490272700736"},
-        {"Style 24", "125661929366351"},
-        {"Style 25", "74184537251110"},
-        {"Style 26", "124786302962772"},
-        {"Style 27", "125474858681812"},
-        {"Style 28", "99142368271124"},
-        {"Style 29", "94865353552525"},
-        {"Style 30", "120484401704545"},
-    }
+local backgrounds = {
+    {"Style 1",  "122415743953162"},
+    {"Style 2",  "130108633476177"},
+    {"Style 3",  "103432456204846"},
+    {"Style 4",  "96152990832798"},
+    {"Style 5",  "92787928900360"},
+    {"Style 6",  "109143338870022"},
+    {"Style 7",  "78186972924904"},
+    {"Style 8",  "105066440016571"},
+    {"Style 9",  "110215769551010"},
+    {"Style 10", "115541469321190"},
+    {"Style 11", "97984932480755"},
+    {"Style 12", "86192845180549"},
+    {"Style 13", "85784609294289"},
+    {"Style 14", "140636010520663"},
+    {"Style 15", "124240486073107"},
+    {"Style 16", "85635291549219"},
+    {"Style 17", "117512819334968"},
+    {"Style 18", "111750153717391"},
+    {"Style 19", "98791036867631"},
+    {"Style 20", "131737959610359"},
+    {"Style 21", "81997082602790"},
+    {"Style 22", "117151748213203"},
+    {"Style 23", "112483283923855"},
+    {"Style 24", "109490272700736"},
+    {"Style 25", "125661929366351"},
+    {"Style 26", "74184537251110"},
+    {"Style 27", "124786302962772"},
+    {"Style 28", "125474858681812"},
+    {"Style 29", "99142368271124"},
+    {"Style 30", "94865353552525"},
+    {"Style 31", "120484401704545"},
+}
 
     getgenv().BackgroundLocked = getgenv().BackgroundLocked or false
     getgenv().ShowFPS = getgenv().ShowFPS or false
@@ -12592,7 +12666,7 @@ do
             local ok, col = pcall(function() return Color3.fromHex(hex) end)
             if ok and col then
                 ApplyShineColor(col)
-                Notify("FTF Eclipse V3.4", "Shine color applied!", 3)
+                Notify("FTF Eclipse V3.5", "Shine color applied!", 3)
             end
         end
     end)
@@ -13454,7 +13528,7 @@ local Translation = {
 		ShowPing = "Show Ping",
 		ShowCPU = "Show CPU",
 		TextBoxLabel = "TextBox",
-		ThanksFooter = "FTF Eclipse V3.4 Mobile | Thank you for using FTF Eclipse.",
+		ThanksFooter = "FTF Eclipse V3.5 Mobile | Thank you for using FTF Eclipse.",
 		SaveSystem = "Save System",
 		Config = "Config",
 		ConfigName = "Config name",
@@ -13690,7 +13764,7 @@ local Translation = {
 		ShowPing = "Mostrar Ping",
 		ShowCPU = "Mostrar CPU",
 		TextBoxLabel = "Caixa de Texto",
-		ThanksFooter = "FTF Eclipse V3.4 Mobile | Obrigado por usar FTF Eclipse.",
+		ThanksFooter = "FTF Eclipse V3.5 Mobile | Obrigado por usar FTF Eclipse.",
 		SaveSystem = "Sistema de Save",
 		Config = "Config",
 		ConfigName = "Nome da config",
@@ -13960,8 +14034,8 @@ local TextToKey = {
 	["Show Ping"] = "ShowPing", ["Mostrar Ping"] = "ShowPing",
 	["Show CPU"] = "ShowCPU", ["Mostrar CPU"] = "ShowCPU",
 	["TextBox"] = "TextBoxLabel", ["Caixa de Texto"] = "TextBoxLabel",
-	["FTF Eclipse V3.4 Mobile | Thank you for using FTF Eclipse."] = "ThanksFooter",
-	["FTF Eclipse V3.4 Mobile | Obrigado por usar FTF Eclipse."] = "ThanksFooter",
+	["FTF Eclipse V3.5 Mobile | Thank you for using FTF Eclipse."] = "ThanksFooter",
+	["FTF Eclipse V3.5 Mobile | Obrigado por usar FTF Eclipse."] = "ThanksFooter",
 	["Save System"] = "SaveSystem",
 	["Save / Load"] = "SaveSystem",
 	["Config"] = "Config",
@@ -14301,6 +14375,22 @@ do
 			elseif typeof(v) == "thread" then task.cancel(v) end
 		end
 	end
+
+	local ID_CREDITS = "rbxassetid://130521044774541"
+	local ID_OWNER = "rbxassetid://11322089611"
+	local ID_COOWNER = "rbxassetid://13206177850"
+	local ID_ADMIN = "rbxassetid://11322093465"
+	local ID_TESTERS = "rbxassetid://105021642617664"
+	local ID_TESTERS_LINE = "rbxassetid://81489458260315"
+	local ID_SERVERINFO = "rbxassetid://15567974330"
+	local ID_PLAYERINFO = "rbxassetid://13289762774"
+	local ID_FPS = "rbxassetid://111974731916821"
+	local ID_PING = "rbxassetid://130949219774215"
+	local ID_EXECUTOR = "rbxassetid://137649072568517"
+	local ID_REGION = "rbxassetid://124853612702417"
+	local ID_PLAYERS = "rbxassetid://117259180607823"
+	local ID_MAXPLAYERS = "rbxassetid://13289762774"
+
 	E.frame = Instance.new("Frame")
 	E.frame.Name = "InfoFrame"
 	E.frame.Size = UDim2.new(0, 300, 0, 340)
@@ -14332,10 +14422,35 @@ do
 	E.scroll.ScrollBarThickness = 4
 	E.scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	E.scroll.ScrollBarImageTransparency = 1
-	Instance.new("UIListLayout", E.scroll).Padding = UDim.new(0, 8)
-	function MakeLabel(p, t, b, key)
-		local l = Instance.new("TextLabel", p)
-		l.Size = UDim2.new(1, 0, 0, 18)
+	Instance.new("UIListLayout", E.scroll).Padding = UDim.new(0, 12)
+
+	local orderCount = {}
+	local function ProximaOrdem(parent)
+		orderCount[parent] = (orderCount[parent] or 0) + 1
+		return orderCount[parent]
+	end
+
+	function MakeLabel(p, t, b, key, iconID)
+		local holder = Instance.new("Frame", p)
+		holder.Name = "InfoLine"
+		holder.Size = UDim2.new(1, 0, 0, 18)
+		holder.BackgroundTransparency = 1
+		holder.LayoutOrder = ProximaOrdem(p)
+		local x = 0
+		if iconID then
+			local ic = Instance.new("ImageLabel", holder)
+			ic.Name = "IconImg"
+			ic.Size = UDim2.new(0, 16, 0, 16)
+			ic.Position = UDim2.new(0, 0, 0, 1)
+			ic.BackgroundTransparency = 1
+			ic.Image = iconID
+			ic.ScaleType = Enum.ScaleType.Fit
+			ic.ImageTransparency = 1
+			x = 22
+		end
+		local l = Instance.new("TextLabel", holder)
+		l.Size = UDim2.new(1, -x, 1, 0)
+		l.Position = UDim2.new(0, x, 0, 0)
 		l.BackgroundTransparency = 1
 		l.Text = t
 		l.Font = b and Enum.Font.GothamBold or Enum.Font.Gotham
@@ -14346,22 +14461,100 @@ do
 		if key then AddTranslatable(l, key) end
 		return l
 	end
+
 	local g = {}
 	g.cb, g.cc = CreateGroupbox(E.scroll, "Credits")
 	g.tb, g.tc = CreateGroupbox(E.scroll, "Testers")
-	g.pb, g.pc = CreateGroupbox(E.scroll, "PlayerInfo")
-	g.sb, g.sc = CreateGroupbox(E.scroll, "ServerInfo")
+	g.pb, g.pc = CreateGroupbox(E.scroll, "Player Info")
+	g.sb, g.sc = CreateGroupbox(E.scroll, "Server Info")
+
+	local starCredits = Instance.new("ImageLabel", g.cb)
+	starCredits.Name = "StarCredits"
+	starCredits.Size = UDim2.new(0, 18, 0, 18)
+	starCredits.Position = UDim2.new(0, 8, 0, 8)
+	starCredits.BackgroundTransparency = 1
+	starCredits.Image = ID_CREDITS
+	starCredits.ScaleType = Enum.ScaleType.Fit
+	starCredits.ImageTransparency = 1
+	starCredits.ZIndex = 50
+	starCredits.BorderSizePixel = 0
+
+	for _, o in pairs(g.cb:GetDescendants()) do
+		if o:IsA("TextLabel") and o.Text == "Credits" then
+			o.Position = UDim2.new(0, 34, o.Position.Y.Scale, o.Position.Y.Offset)
+			o.Size = UDim2.new(1, -42, o.Size.Y.Scale, o.Size.Y.Offset)
+			break
+		end
+	end
+
+	local iconTesters = Instance.new("ImageLabel", g.tb)
+	iconTesters.Name = "IconTesters"
+	iconTesters.Size = UDim2.new(0, 18, 0, 18)
+	iconTesters.Position = UDim2.new(0, 8, 0, 8)
+	iconTesters.BackgroundTransparency = 1
+	iconTesters.Image = ID_TESTERS
+	iconTesters.ScaleType = Enum.ScaleType.Fit
+	iconTesters.ImageTransparency = 1
+	iconTesters.ZIndex = 50
+	iconTesters.BorderSizePixel = 0
+
+	for _, o in pairs(g.tb:GetDescendants()) do
+		if o:IsA("TextLabel") and o.Text == "Testers" then
+			o.Position = UDim2.new(0, 34, o.Position.Y.Scale, o.Position.Y.Offset)
+			o.Size = UDim2.new(1, -42, o.Size.Y.Scale, o.Size.Y.Offset)
+			break
+		end
+	end
+
+	local iconPlayer = Instance.new("ImageLabel", g.pb)
+	iconPlayer.Name = "IconPlayer"
+	iconPlayer.Size = UDim2.new(0, 18, 0, 18)
+	iconPlayer.Position = UDim2.new(0, 8, 0, 8)
+	iconPlayer.BackgroundTransparency = 1
+	iconPlayer.Image = ID_PLAYERINFO
+	iconPlayer.ScaleType = Enum.ScaleType.Fit
+	iconPlayer.ImageTransparency = 1
+	iconPlayer.ZIndex = 50
+	iconPlayer.BorderSizePixel = 0
+
+	for _, o in pairs(g.pb:GetDescendants()) do
+		if o:IsA("TextLabel") and o.Text == "Player Info" then
+			o.Position = UDim2.new(0, 34, o.Position.Y.Scale, o.Position.Y.Offset)
+			o.Size = UDim2.new(1, -42, o.Size.Y.Scale, o.Size.Y.Offset)
+			break
+		end
+	end
+
+	local iconServer = Instance.new("ImageLabel", g.sb)
+	iconServer.Name = "IconServer"
+	iconServer.Size = UDim2.new(0, 18, 0, 18)
+	iconServer.Position = UDim2.new(0, 8, 0, 8)
+	iconServer.BackgroundTransparency = 1
+	iconServer.Image = ID_SERVERINFO
+	iconServer.ScaleType = Enum.ScaleType.Fit
+	iconServer.ImageTransparency = 1
+	iconServer.ZIndex = 50
+	iconServer.BorderSizePixel = 0
+
+	for _, o in pairs(g.sb:GetDescendants()) do
+		if o:IsA("TextLabel") and o.Text == "Server Info" then
+			o.Position = UDim2.new(0, 34, o.Position.Y.Scale, o.Position.Y.Offset)
+			o.Size = UDim2.new(1, -42, o.Size.Y.Scale, o.Size.Y.Offset)
+			break
+		end
+	end
+
 	MakeLabel(g.cc, "Eclipse the Creator", true)
-	MakeLabel(g.cc, "Owner: @kayquet", false)
-	MakeLabel(g.cc, "Co-owner: @gustavo_bawnana & @x67j", false)
-	MakeLabel(g.cc, "Administrator: @skztv157", false)
-	MakeLabel(g.tc, "Testers: Luan, Vitor & Mz", false)
-	E.fps = MakeLabel(g.pc, "FPS: 60", true)
-	E.ping = MakeLabel(g.pc, "Ping: 0 ms", true)
-	MakeLabel(g.pc, "Executor: " .. (identifyexecutor and identifyexecutor() or "Unknown"), true)
-	MakeLabel(g.sc, "Region: BR", true, "Region")
-	MakeLabel(g.sc, "Players: " .. #Players:GetPlayers(), true)
-	MakeLabel(g.sc, "Max Players: " .. Players.MaxPlayers, true)
+	MakeLabel(g.cc, "Owner: @kayquet", false, nil, ID_OWNER)
+	MakeLabel(g.cc, "Co-owner: @gustavo_bawnana & @x67j", false, nil, ID_COOWNER)
+	MakeLabel(g.cc, "Administrator: @skztv157", false, nil, ID_ADMIN)
+	MakeLabel(g.tc, "Testers: Luan, Vitor & Mz", false, nil, ID_TESTERS_LINE)
+	E.fps = MakeLabel(g.pc, "FPS: 60", true, nil, ID_FPS)
+	E.ping = MakeLabel(g.pc, "Ping: 0 ms", true, nil, ID_PING)
+	MakeLabel(g.pc, "Executor: " .. (identifyexecutor and identifyexecutor() or "Unknown"), true, nil, ID_EXECUTOR)
+	MakeLabel(g.sc, "Region: BR", true, "Region", ID_REGION)
+	MakeLabel(g.sc, "Players: " .. #Players:GetPlayers(), true, nil, ID_PLAYERS)
+	MakeLabel(g.sc, "Max Players: " .. Players.MaxPlayers, true, nil, ID_MAXPLAYERS)
 	E.thanks = Instance.new("TextLabel", E.frame)
 	E.thanks.Size = UDim2.new(1, -40, 0, 40)
 	E.thanks.Position = UDim2.new(0, 20, 1, -75)
@@ -14380,7 +14573,7 @@ do
 	E.closeBtn.Font = Enum.Font.GothamBold
 	E.closeBtn.TextSize = 13
 	E.closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	E.closeBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+	E.closeBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	E.closeBtn.BackgroundTransparency = 1
 	E.closeBtn.TextTransparency = 1
 	E.closeBtn.AutoButtonColor = false
@@ -14389,6 +14582,13 @@ do
 	stroke.Color = Color3.fromRGB(0, 0, 0)
 	stroke.Thickness = 1.5
 	stroke.Transparency = 0.2
+	local gradClose = Instance.new("UIGradient", E.closeBtn)
+	gradClose.Name = "CloseGradient"
+	gradClose.Rotation = 90
+	gradClose.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 60, 60)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(25, 25, 25))
+	})
 	AddTranslatable(E.closeBtn, "Close")
 	E.conns = {}
 	function E.Start()
@@ -14424,15 +14624,29 @@ do
 		E.frame.Visible = true
 		E.Start()
 		local t = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-		TweenService:Create(E.frame, t, {BackgroundTransparency = 0.1}):Play()
+		TweenService:Create(E.frame, t, {BackgroundTransparency = 0}):Play()
 		TweenService:Create(E.stroke, t, {Transparency = 0.2}):Play()
 		TweenService:Create(E.title, t, {TextTransparency = 0}):Play()
 		TweenService:Create(E.scroll, t, {ScrollBarImageTransparency = 0}):Play()
 		TweenService:Create(E.closeBtn, t, {BackgroundTransparency = 0, TextTransparency = 0}):Play()
 		TweenService:Create(E.thanks, t, {TextTransparency = 0}):Play()
+		if starCredits then
+			TweenService:Create(starCredits, t, {ImageTransparency = 0}):Play()
+		end
+		if iconTesters then
+			TweenService:Create(iconTesters, t, {ImageTransparency = 0}):Play()
+		end
+		if iconPlayer then
+			TweenService:Create(iconPlayer, t, {ImageTransparency = 0}):Play()
+		end
+		if iconServer then
+			TweenService:Create(iconServer, t, {ImageTransparency = 0}):Play()
+		end
 		for _, o in pairs(E.scroll:GetDescendants()) do
 			if o:IsA("TextLabel") then
 				TweenService:Create(o, t, {TextTransparency = 0}):Play()
+			elseif o:IsA("ImageLabel") and o.Name == "IconImg" then
+				TweenService:Create(o, t, {ImageTransparency = 0}):Play()
 			end
 		end
 	end
@@ -14445,9 +14659,23 @@ do
 		TweenService:Create(E.scroll, t, {ScrollBarImageTransparency = 1}):Play()
 		TweenService:Create(E.closeBtn, t, {BackgroundTransparency = 1, TextTransparency = 1}):Play()
 		TweenService:Create(E.thanks, t, {TextTransparency = 1}):Play()
+		if starCredits then
+			TweenService:Create(starCredits, t, {ImageTransparency = 1}):Play()
+		end
+		if iconTesters then
+			TweenService:Create(iconTesters, t, {ImageTransparency = 1}):Play()
+		end
+		if iconPlayer then
+			TweenService:Create(iconPlayer, t, {ImageTransparency = 1}):Play()
+		end
+		if iconServer then
+			TweenService:Create(iconServer, t, {ImageTransparency = 1}):Play()
+		end
 		for _, o in pairs(E.scroll:GetDescendants()) do
 			if o:IsA("TextLabel") then
 				TweenService:Create(o, t, {TextTransparency = 1}):Play()
+			elseif o:IsA("ImageLabel") and o.Name == "IconImg" then
+				TweenService:Create(o, t, {ImageTransparency = 1}):Play()
 			end
 		end
 		task.wait(0.25)
@@ -14456,18 +14684,20 @@ do
 	infoBtn.MouseButton1Click:Connect(E.Open)
 	E.closeBtn.MouseButton1Click:Connect(E.Close)
 	E.closeBtn.MouseEnter:Connect(function()
-		TweenService:Create(E.closeBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(45, 45, 45)}):Play()
+		TweenService:Create(gradClose, TweenInfo.new(0.2), {Offset = Vector2.new(0, 0.1)}):Play()
 	end)
 	E.closeBtn.MouseLeave:Connect(function()
-		TweenService:Create(E.closeBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(35, 35, 35)}):Play()
+		TweenService:Create(gradClose, TweenInfo.new(0.2), {Offset = Vector2.new(0, 0)}):Play()
 	end)
 end
 
 do
 	TweenService = game:GetService("TweenService")
+	local RunService = game:GetService("RunService")
 	getgenv().EclipseExit = getgenv().EclipseExit or {}
 	local C = getgenv().EclipseExit
 	if C.frame then C.frame:Destroy() end
+	if C.rgbConn then C.rgbConn:Disconnect() end
 
 	local function GetExitTexts()
 		if currentLanguage == "PT" then
@@ -14483,25 +14713,50 @@ do
 	C.frame.Size = UDim2.new(0, 340, 0, 170)
 	C.frame.Position = UDim2.new(0.5, 0, 0.5, 0)
 	C.frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	C.frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	C.frame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
 	C.frame.BackgroundTransparency = 0
 	C.frame.Visible = false
 	C.frame.ZIndex = 10
 	C.frame.Parent = gui
-	Instance.new("UICorner", C.frame).CornerRadius = UDim.new(0, 8)
+	Instance.new("UICorner", C.frame).CornerRadius = UDim.new(0, 12)
 	C.stroke = Instance.new("UIStroke", C.frame)
 	C.stroke.Color = Color3.fromRGB(0, 0, 0)
 	C.stroke.Thickness = 0
 	C.stroke.Transparency = 1
-	C.redLine = Instance.new("Frame", C.frame)
-	C.redLine.Size = UDim2.new(1, 0, 0, 2)
-	C.redLine.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
-	C.redLine.BackgroundTransparency = 0
-	C.redLine.BorderSizePixel = 0
-	C.redLine.ZIndex = 11
-	Instance.new("UICorner", C.redLine).CornerRadius = UDim.new(0, 8)
+
+	C.rgbStroke = Instance.new("UIStroke", C.frame)
+	C.rgbStroke.Thickness = 3
+	C.rgbStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	C.rgbStroke.Transparency = 0
+	C.rgbStroke.Color = Color3.fromRGB(255, 255, 255)
+	C.rgbGradient = Instance.new("UIGradient", C.rgbStroke)
+	C.rgbGradient.Color = ColorSequence.new{
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 0, 0)),
+		ColorSequenceKeypoint.new(0.35, Color3.fromRGB(80, 0, 0)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 30, 30)),
+		ColorSequenceKeypoint.new(0.65, Color3.fromRGB(255, 150, 150)),
+		ColorSequenceKeypoint.new(0.8, Color3.fromRGB(120, 0, 0)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 0, 0)),
+	}
+	C.rgbGradient.Rotation = 0
+	C.rgbConn = RunService.Heartbeat:Connect(function(dt)
+		if C.frame and C.frame.Visible then
+			C.rgbGradient.Rotation = C.rgbGradient.Rotation + dt * 30
+			if C.rgbGradient.Rotation >= 360 then C.rgbGradient.Rotation = 0 end
+		end
+	end)
 
 	local t1, t2, t3, t4 = GetExitTexts()
+
+	local function BordaPretaGordinha(label)
+		label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+		label.TextStrokeTransparency = 0.5
+	end
+
+	local function BordaBotao(label)
+		label.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
+		label.TextStrokeTransparency = 0
+	end
 
 	C.title = Instance.new("TextLabel", C.frame)
 	C.title.Size = UDim2.new(1, 0, 0, 50)
@@ -14509,10 +14764,11 @@ do
 	C.title.BackgroundTransparency = 1
 	C.title.Text = t1
 	C.title.Font = Enum.Font.GothamBold
-	C.title.TextSize = 18
+	C.title.TextSize = 19
 	C.title.TextColor3 = Color3.fromRGB(255, 255, 255)
 	C.title.TextTransparency = 1
 	C.title.ZIndex = 11
+	BordaPretaGordinha(C.title)
 
 	C.text = Instance.new("TextLabel", C.frame)
 	C.text.Size = UDim2.new(1, -40, 0, 50)
@@ -14522,42 +14778,74 @@ do
 	C.text.TextWrapped = true
 	C.text.Font = Enum.Font.Gotham
 	C.text.TextSize = 13
-	C.text.TextColor3 = Color3.fromRGB(180, 180, 180)
+	C.text.TextColor3 = Color3.fromRGB(220, 220, 220)
 	C.text.TextTransparency = 1
 	C.text.ZIndex = 11
+	BordaPretaGordinha(C.text)
 
-	C.cancelBtn = Instance.new("TextButton", C.frame)
-	C.cancelBtn.Size = UDim2.new(0, 120, 0, 35)
-	C.cancelBtn.Position = UDim2.new(0, 35, 1, -50)
+	C.cancelBtnBG = Instance.new("Frame", C.frame)
+	C.cancelBtnBG.Size = UDim2.new(0, 120, 0, 38)
+	C.cancelBtnBG.Position = UDim2.new(0, 35, 1, -52)
+	C.cancelBtnBG.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	C.cancelBtnBG.BackgroundTransparency = 1
+	C.cancelBtnBG.ZIndex = 11
+	C.cancelBtnBG.BorderSizePixel = 0
+	Instance.new("UICorner", C.cancelBtnBG).CornerRadius = UDim.new(0, 8)
+
+	C.cancelBtnGradient = Instance.new("UIGradient", C.cancelBtnBG)
+	C.cancelBtnGradient.Color = ColorSequence.new{
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(230, 230, 230)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(140, 140, 140)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0)),
+	}
+	C.cancelBtnGradient.Rotation = 90
+
+	C.cancelBtn = Instance.new("TextButton", C.cancelBtnBG)
+	C.cancelBtn.Size = UDim2.new(1, 0, 1, 0)
+	C.cancelBtn.Position = UDim2.new(0, 0, 0, 0)
 	C.cancelBtn.Text = t3
 	C.cancelBtn.Font = Enum.Font.GothamBold
-	C.cancelBtn.TextSize = 14
-	C.cancelBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
-	C.cancelBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+	C.cancelBtn.TextSize = 15
+	C.cancelBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
 	C.cancelBtn.BackgroundTransparency = 1
 	C.cancelBtn.TextTransparency = 1
-	C.cancelBtn.ZIndex = 11
-	Instance.new("UICorner", C.cancelBtn).CornerRadius = UDim.new(0, 6)
+	C.cancelBtn.ZIndex = 12
+	C.cancelBtn.AutoButtonColor = false
+	BordaBotao(C.cancelBtn)
+	local cancelScale = Instance.new("UIScale", C.cancelBtnBG)
+	cancelScale.Scale = 1
 
-	C.exitBtn = Instance.new("TextButton", C.frame)
-	C.exitBtn.Size = UDim2.new(0, 120, 0, 35)
-	C.exitBtn.Position = UDim2.new(1, -155, 1, -50)
+	C.exitBtnBG = Instance.new("Frame", C.frame)
+	C.exitBtnBG.Size = UDim2.new(0, 120, 0, 38)
+	C.exitBtnBG.Position = UDim2.new(1, -155, 1, -52)
+	C.exitBtnBG.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	C.exitBtnBG.BackgroundTransparency = 1
+	C.exitBtnBG.ZIndex = 11
+	C.exitBtnBG.BorderSizePixel = 0
+	Instance.new("UICorner", C.exitBtnBG).CornerRadius = UDim.new(0, 8)
+
+	C.exitBtnGradient = Instance.new("UIGradient", C.exitBtnBG)
+	C.exitBtnGradient.Color = ColorSequence.new{
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 30, 30)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 0, 0)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0)),
+	}
+	C.exitBtnGradient.Rotation = 90
+
+	C.exitBtn = Instance.new("TextButton", C.exitBtnBG)
+	C.exitBtn.Size = UDim2.new(1, 0, 1, 0)
+	C.exitBtn.Position = UDim2.new(0, 0, 0, 0)
 	C.exitBtn.Text = t4
 	C.exitBtn.Font = Enum.Font.GothamBold
-	C.exitBtn.TextSize = 14
-	C.exitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	C.exitBtn.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
+	C.exitBtn.TextSize = 15
+	C.exitBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
 	C.exitBtn.BackgroundTransparency = 1
 	C.exitBtn.TextTransparency = 1
-	C.exitBtn.ZIndex = 11
-	Instance.new("UICorner", C.exitBtn).CornerRadius = UDim.new(0, 6)
-
-	local exitGradient = Instance.new("UIGradient", C.exitBtn)
-	exitGradient.Color = ColorSequence.new{
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 60)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 30, 30))
-	}
-	exitGradient.Rotation = 90
+	C.exitBtn.ZIndex = 12
+	C.exitBtn.AutoButtonColor = false
+	BordaBotao(C.exitBtn)
+	local exitScale = Instance.new("UIScale", C.exitBtnBG)
+	exitScale.Scale = 1
 
 	function C.Open()
 		local a, b, c, d = GetExitTexts()
@@ -14567,30 +14855,44 @@ do
 		C.exitBtn.Text = d
 		C.frame.Visible = true
 		C.frame.Size = UDim2.new(0, 280, 0, 130)
-		local t = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-		TweenService:Create(C.frame, t, {Size = UDim2.new(0, 340, 0, 170), BackgroundTransparency = 0.1}):Play()
+		C.frame.BackgroundTransparency = 1
+		C.rgbStroke.Transparency = 1
+		C.cancelBtnBG.BackgroundTransparency = 0
+		C.cancelBtn.TextTransparency = 0
+		C.exitBtnBG.BackgroundTransparency = 0
+		C.exitBtn.TextTransparency = 0
+		local t = TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		TweenService:Create(C.frame, t, {Size = UDim2.new(0, 340, 0, 170), BackgroundTransparency = 0.05}):Play()
+		TweenService:Create(C.rgbStroke, t, {Transparency = 0}):Play()
 		TweenService:Create(C.stroke, t, {Transparency = 0.2}):Play()
-		TweenService:Create(C.redLine, t, {BackgroundTransparency = 0}):Play()
-		TweenService:Create(C.title, t, {TextTransparency = 0}):Play()
-		TweenService:Create(C.text, t, {TextTransparency = 0}):Play()
-		TweenService:Create(C.cancelBtn, t, {BackgroundTransparency = 0, TextTransparency = 0}):Play()
-		TweenService:Create(C.exitBtn, t, {BackgroundTransparency = 0, TextTransparency = 0}):Play()
+		TweenService:Create(C.title, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0}):Play()
+		C.cancelBtnBG.Position = UDim2.new(0, 35, 1, -32)
+		C.exitBtnBG.Position = UDim2.new(1, -155, 1, -32)
+		TweenService:Create(C.text, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0}):Play()
+		TweenService:Create(C.cancelBtnBG, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {BackgroundTransparency = 0, Position = UDim2.new(0, 35, 1, -52)}):Play()
+		TweenService:Create(C.cancelBtn, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {TextTransparency = 0}):Play()
+		TweenService:Create(C.exitBtnBG, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {BackgroundTransparency = 0, Position = UDim2.new(1, -155, 1, -52)}):Play()
+		TweenService:Create(C.exitBtn, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {TextTransparency = 0}):Play()
 	end
 	function C.Close()
-		local t = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
-		TweenService:Create(C.frame, t, {Size = UDim2.new(0, 280, 0, 130), BackgroundTransparency = 1}):Play()
+		local t = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		TweenService:Create(C.frame, t, {Size = UDim2.new(0, 300, 0, 140), BackgroundTransparency = 1}):Play()
+		TweenService:Create(C.rgbStroke, t, {Transparency = 1}):Play()
 		TweenService:Create(C.stroke, t, {Transparency = 1}):Play()
-		TweenService:Create(C.redLine, t, {BackgroundTransparency = 1}):Play()
 		TweenService:Create(C.title, t, {TextTransparency = 1}):Play()
 		TweenService:Create(C.text, t, {TextTransparency = 1}):Play()
-		TweenService:Create(C.cancelBtn, t, {BackgroundTransparency = 1, TextTransparency = 1}):Play()
-		TweenService:Create(C.exitBtn, t, {BackgroundTransparency = 1, TextTransparency = 1}):Play()
-		task.wait(0.25)
+		TweenService:Create(C.cancelBtnBG, t, {BackgroundTransparency = 1}):Play()
+		TweenService:Create(C.cancelBtn, t, {TextTransparency = 1}):Play()
+		TweenService:Create(C.exitBtnBG, t, {BackgroundTransparency = 1}):Play()
+		TweenService:Create(C.exitBtn, t, {TextTransparency = 1}):Play()
+		task.wait(0.3)
 		C.frame.Visible = false
 	end
 	closeBtn.MouseButton1Click:Connect(C.Open)
 	C.cancelBtn.MouseButton1Click:Connect(C.Close)
 	C.exitBtn.MouseButton1Click:Connect(function()
+		TweenService:Create(exitScale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = 0.9}):Play()
+		task.wait(0.15)
 		C.Close()
 		if getgenv().EclipseInfo and getgenv().EclipseInfo.Stop then
 			getgenv().EclipseInfo.Stop()
@@ -14599,17 +14901,31 @@ do
 		if blur then blur:Destroy() end
 		if gui then gui:Destroy() end
 	end)
+
 	C.cancelBtn.MouseEnter:Connect(function()
-		TweenService:Create(C.cancelBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(45, 45, 45)}):Play()
+		TweenService:Create(cancelScale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1.08}):Play()
 	end)
 	C.cancelBtn.MouseLeave:Connect(function()
-		TweenService:Create(C.cancelBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(35, 35, 35)}):Play()
+		TweenService:Create(cancelScale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = 1}):Play()
 	end)
+	C.cancelBtn.MouseButton1Down:Connect(function()
+		TweenService:Create(cancelScale, TweenInfo.new(0.1), {Scale = 0.92}):Play()
+	end)
+	C.cancelBtn.MouseButton1Up:Connect(function()
+		TweenService:Create(cancelScale, TweenInfo.new(0.3, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), {Scale = 1}):Play()
+	end)
+
 	C.exitBtn.MouseEnter:Connect(function()
-		TweenService:Create(C.exitBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 50, 50)}):Play()
+		TweenService:Create(exitScale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1.08}):Play()
 	end)
 	C.exitBtn.MouseLeave:Connect(function()
-		TweenService:Create(C.exitBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(220, 40, 40)}):Play()
+		TweenService:Create(exitScale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = 1}):Play()
+	end)
+	C.exitBtn.MouseButton1Down:Connect(function()
+		TweenService:Create(exitScale, TweenInfo.new(0.1), {Scale = 0.92}):Play()
+	end)
+	C.exitBtn.MouseButton1Up:Connect(function()
+		TweenService:Create(exitScale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
 	end)
 end
 
