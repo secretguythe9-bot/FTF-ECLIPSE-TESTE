@@ -5547,6 +5547,52 @@ do
 
     local textures = {
         {"Default", nil, ""},
+        {"Effect 1", "rbxassetid://81110491136307", "rbxassetid://81110491136307"},
+        {"Effect 2", "rbxassetid://117864251880006", "rbxassetid://117864251880006"},
+        {"Effect 3", "rbxassetid://120181545812734", "rbxassetid://120181545812734"},
+        {"Effect 4", "rbxassetid://74056211768119", "rbxassetid://74056211768119"},
+        {"Effect 5", "rbxassetid://116419901031627", "rbxassetid://116419901031627"},
+        {"Effect 6", "rbxassetid://92247449256845", "rbxassetid://92247449256845"},
+        {"Effect 7", "rbxassetid://113423466689563", "rbxassetid://113423466689563"},
+        {"Effect 8", "rbxassetid://90279999098357", "rbxassetid://90279999098357"},
+        {"Effect 9", "rbxassetid://94123299347751", "rbxassetid://94123299347751"},
+        {"Effect 10", "rbxassetid://105065705443269", "rbxassetid://105065705443269"},
+        {"Effect 11", "rbxassetid://122902019815288", "rbxassetid://122902019815288"},
+        {"Effect 12", "rbxassetid://138617722401997", "rbxassetid://138617722401997"},
+        {"Effect 13", "rbxassetid://75192344666220", "rbxassetid://75192344666220"},
+        {"Effect 14", "rbxassetid://139646605021296", "rbxassetid://139646605021296"},
+        {"Effect 15", "rbxassetid://133105930199997", "rbxassetid://133105930199997"},
+        {"Effect 16", "rbxassetid://96482830256985", "rbxassetid://96482830256985"},
+        {"Effect 17", "rbxassetid://107964624563909", "rbxassetid://107964624563909"},
+        {"Effect 18", "rbxassetid://122185636007520", "rbxassetid://122185636007520"},
+        {"Effect 19", "rbxassetid://130200330618832", "rbxassetid://130200330618832"},
+        {"Effect 20", "rbxassetid://87265760472097", "rbxassetid://87265760472097"},
+        {"Effect 21", "rbxassetid://125925535971201", "rbxassetid://125925535971201"},
+        {"Effect 22", "rbxassetid://99196076742919", "rbxassetid://99196076742919"},
+        {"Effect 23", "rbxassetid://80555494674270", "rbxassetid://80555494674270"},
+        {"Effect 24", "rbxassetid://77364460442867", "rbxassetid://77364460442867"},
+        {"Effect 25", "rbxassetid://84014330993791", "rbxassetid://84014330993791"},
+        {"Effect 26", "rbxassetid://80081088131892", "rbxassetid://80081088131892"},
+        {"Effect 27", "rbxassetid://70463296258416", "rbxassetid://70463296258416"},
+        {"Effect 28", "rbxassetid://84683340454265", "rbxassetid://84683340454265"},
+        {"Effect 29", "rbxassetid://110707827597886", "rbxassetid://110707827597886"},
+        {"Effect 30", "rbxassetid://94615398600162", "rbxassetid://94615398600162"},
+        {"Effect 31", "rbxassetid://136555497393349", "rbxassetid://136555497393349"},
+        {"Effect 32", "rbxassetid://115660311620643", "rbxassetid://115660311620643"},
+        {"Effect 33", "rbxassetid://87528090276578", "rbxassetid://87528090276578"},
+        {"Effect 34", "rbxassetid://91090339346537", "rbxassetid://91090339346537"},
+        {"Effect 35", "rbxassetid://104273334466284", "rbxassetid://104273334466284"},
+        {"Effect 36", "rbxassetid://125877054664162", "rbxassetid://125877054664162"},
+        {"Effect 37", "rbxassetid://99696281853254", "rbxassetid://99696281853254"},
+        {"Effect 38", "rbxassetid://115091366896134", "rbxassetid://115091366896134"},
+        {"Effect 39", "rbxassetid://118044368508403", "rbxassetid://118044368508403"},
+        {"Effect 40", "rbxassetid://87279985695409", "rbxassetid://87279985695409"},
+        {"Effect 41", "rbxassetid://88659120529974", "rbxassetid://88659120529974"},
+        {"Effect 42", "rbxassetid://131354665961922", "rbxassetid://131354665961922"},
+        {"Effect 43", "rbxassetid://126765746104314", "rbxassetid://126765746104314"},
+        {"Effect 44", "rbxassetid://98327034347444", "rbxassetid://98327034347444"},
+        {"Effect 45", "rbxassetid://110482556550211", "rbxassetid://110482556550211"},
+        {"Effect 46", "rbxassetid://94239072077284", "rbxassetid://94239072077284"},
         {"FacilityGamer Cat", "rbxassetid://98980064486234", "rbxassetid://98980064486234"},
         {"Nezuko", "rbxassetid://98285238714079", "rbxassetid://98285238714079"},
         {"Tanjiro", "rbxassetid://85372624608084", "rbxassetid://85372624608084"},
@@ -6374,46 +6420,89 @@ gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 
 local crosshairs = {
     {"0", 30},
-    {"82286577776735", 32},
-    {"109488705276896", 32},
-    {"72254979333116", 32},
-    {"127864951260720", 32},
-    {"101384469724691", 32},
-    {"124452821551584", 32},
-    {"131055002280367", 32},
-    {"78294835549441", 32},
-    {"123505599804904", 32},
-    {"89904973294948", 32},
-    {"92210699714458", 32},
-    {"117792166125612", 32},
-    {"126904800610954", 32},
-    {"98387861703675", 32},
-    {"123835544338156", 32},
-    {"121119061815558", 32},
-    {"120412295822517", 32},
-    {"124330770354006", 32},
-    {"110144177338957", 32},
-    {"70916441648356", 32},
-    {"87221997499891", 32},
-    {"72665358303361", 32},
-    {"107141720811781", 20},
-    {"123251498254248", 20},
-    {"98472165787527", 20},
-    {"124717991062973", 20},
-    {"79131555594807", 20},
-    {"128172876968221", 20},
-    {"108999407533236", 20},
-    {"133609476736972", 20},
-    {"73733909030062", 20},
-    {"94442637068173", 20},
-    {"83854134929412", 20},
-    {"85372624608084", 40},
-    {"129016541533877", 30},
-    {"98285238714079", 40},
-    {"103861126846931", 30},
-    {"97417889091578", 40},
-    {"85605196873114", 30}
-}
+        {"15368174199", 32},
+        {"12701650945", 32},
+        {"119350232226515", 32},
+        {"5060823578", 32},
+        {"9896571799", 32},
+        {"139654963330788", 32},
+        {"13441649168", 32},
+        {"88005681147215", 32},
+        {"128926155948846", 32},
+        {"95348763251820", 32},
+        {"138513473967293", 32},
+        {"82043397777881", 32},
+        {"84583215296063", 32},
+        {"120058675182639", 32},
+        {"130210380679877", 32},
+        {"115877213393063", 32},
+        {"133579119074302", 32},
+        {"137970082797101", 32},
+        {"116865736993300", 32},
+        {"70613337612134", 32},
+        {"75670552980458", 32},
+        {"100822311002882", 32},
+        {"135331308026486", 32},
+        {"91090339346537", 32},
+        {"99626703938913", 32},
+        {"112195317343485", 32},
+        {"89746976355403", 32},
+        {"132191954497107", 32},
+        {"93050147531878", 32},
+        {"88343941218179", 32},
+        {"81277812126144", 32},
+        {"131422226977434", 32},
+        {"116499481211766", 32},
+        {"139192004969086", 32},
+        {"115820239502902", 32},
+        {"120310742918528", 32},
+        {"136950673657024", 32},
+        {"70605770897445", 32},
+        {"139757643584831", 32},
+        {"110628249969845", 32},
+        {"93399485814906", 32},
+        {"113798148406809", 32},
+        {"106639141298923", 32},
+        {"72220923266288", 32},
+        {"82286577776735", 32},
+        {"109488705276896", 32},
+        {"72254979333116", 32},
+        {"127864951260720", 32},
+        {"101384469724691", 32},
+        {"124452821551584", 32},
+        {"131055002280367", 32},
+        {"78294835549441", 32},
+        {"123505599804904", 32},
+        {"89904973294948", 32},
+        {"92210699714458", 32},
+        {"117792166125612", 32},
+        {"126904800610954", 32},
+        {"98387861703675", 32},
+        {"123835544338156", 32},
+        {"121119061815558", 32},
+        {"120412295822517", 32},
+        {"124330770354006", 32},
+        {"110144177338957", 32},
+        {"70916441648356", 32},
+        {"87221997499891", 32},
+        {"107141720811781", 20},
+        {"123251498254248", 20},
+        {"98472165787527", 20},
+        {"124717991062973", 20},
+        {"79131555594807", 20},
+        {"128172876968221", 20},
+        {"108999407533236", 20},
+        {"133609476736972", 20},
+        {"73733909030062", 20},
+        {"94442637068173", 20},
+        {"83854134929412", 20},
+        {"85372624608084", 40},
+        {"129016541533877", 30},
+        {"98285238714079", 40},
+        {"103861126846931", 30},
+        {"97417889091578", 40},
+        {"85605196873114", 30}
+    }
 
 for _, data in ipairs(crosshairs) do
     local btn = Instance.new("ImageButton", scrollGrid)
@@ -6445,6 +6534,149 @@ for _, data in ipairs(crosshairs) do
         TweenService:Create(btn, TweenInfo.new(0.1), {BackgroundTransparency = 0.35}):Play()
     end)
 end
+
+    local boxJump, contentJump = CreateGroupbox(rightColH, "Button Jump V2")
+    boxJump.BackgroundTransparency = 1
+    boxJump.BorderSizePixel = 0
+    boxJump.Size = UDim2.new(1,0,0,0)
+    boxJump.AutomaticSize = Enum.AutomaticSize.Y
+    Instance.new("UICorner", boxJump).CornerRadius = UDim.new(0,8)
+    Instance.new("UIStroke", boxJump).Color = Color3.fromRGB(70,70,70)
+
+    getgenv().FTF_JumpSkinID = getgenv().FTF_JumpSkinID or nil
+    local jumpConns = {}
+    local originalJumpData = nil
+    local forceApplyJump = false
+
+    local function GetJumpButton()
+        local touchGui = playerGui:FindFirstChild("TouchGui")
+        if not touchGui then return nil end
+        local touchControlFrame = touchGui:FindFirstChild("TouchControlFrame", true)
+        if not touchControlFrame then return nil end
+        return touchControlFrame:FindFirstChild("JumpButton")
+    end
+
+    local function saveOriginalJump()
+        local btn = GetJumpButton()
+        if btn and not originalJumpData then
+            originalJumpData = {
+                Image = btn.Image,
+                ImageRectOffset = btn.ImageRectOffset,
+                ImageRectSize = btn.ImageRectSize,
+                Size = btn.Size,
+                ImageTransparency = btn.ImageTransparency
+            }
+        end
+    end
+
+    local function forceApplyJumpSkin()
+        local btn = GetJumpButton()
+        if btn and getgenv().FTF_JumpSkinID and forceApplyJump then
+            btn.Image = getgenv().FTF_JumpSkinID
+            btn.ImageRectOffset = Vector2.new(0, 0)
+            btn.ImageRectSize = Vector2.new(0, 0)
+            btn.Size = UDim2.new(0, 80, 0, 80)
+            btn.ImageTransparency = 0
+        end
+    end
+
+    local function startJumpProtection()
+        for _, conn in pairs(jumpConns) do if conn then conn:Disconnect() end end
+        jumpConns = {}
+        local btn = GetJumpButton()
+        if not btn then return end
+        saveOriginalJump()
+        forceApplyJump = true
+        table.insert(jumpConns, R.RenderStepped:Connect(forceApplyJumpSkin))
+        table.insert(jumpConns, btn:GetPropertyChangedSignal("Image"):Connect(function()
+            if forceApplyJump and getgenv().FTF_JumpSkinID and btn.Image ~= getgenv().FTF_JumpSkinID then
+                btn.Image = getgenv().FTF_JumpSkinID
+                btn.ImageRectOffset = Vector2.new(0, 0)
+                btn.ImageRectSize = Vector2.new(0, 0)
+                btn.Size = UDim2.new(0, 80, 0, 80)
+            end
+        end))
+        table.insert(jumpConns, btn.Activated:Connect(function() task.wait() forceApplyJumpSkin() end))
+        table.insert(jumpConns, btn.MouseButton1Click:Connect(function() task.wait() forceApplyJumpSkin() end))
+        forceApplyJumpSkin()
+    end
+
+    local function stopJumpProtection()
+        forceApplyJump = false
+        for _, conn in pairs(jumpConns) do if conn then conn:Disconnect() end end
+        jumpConns = {}
+        local btn = GetJumpButton()
+        if btn and originalJumpData then
+            btn.Image = originalJumpData.Image
+            btn.ImageRectOffset = originalJumpData.ImageRectOffset
+            btn.ImageRectSize = originalJumpData.ImageRectSize
+            btn.Size = originalJumpData.Size
+            btn.ImageTransparency = originalJumpData.ImageTransparency
+        end
+        getgenv().FTF_JumpSkinID = nil
+    end
+    
+    local BUTTON_LIST = {
+        {"Default", nil, ""},
+        {"Button 1", "rbxassetid://126321670529682", "rbxassetid://126321670529682"},
+        {"Button 2", "rbxassetid://77430663366893", "rbxassetid://77430663366893"},
+        {"Button 3", "rbxassetid://115979689020396", "rbxassetid://115979689020396"},
+        {"Button 4", "rbxassetid://101678026501268", "rbxassetid://101678026501268"},
+        {"Button 5", "rbxassetid://100604012502918", "rbxassetid://100604012502918"},
+        {"Button 6", "rbxassetid://107988778180975", "rbxassetid://107988778180975"},
+        {"Button 7", "rbxassetid://106355869384286", "rbxassetid://106355869384286"},
+        {"Button 8", "rbxassetid://119823685069603", "rbxassetid://119823685069603"},
+        {"Button 9", "rbxassetid://127937285343472", "rbxassetid://127937285343472"},
+    }
+
+    local scrollJump = Instance.new("ScrollingFrame", contentJump)
+    scrollJump.Size = UDim2.new(1, 0, 0, 200)
+    scrollJump.BackgroundTransparency = 1
+    scrollJump.ScrollBarThickness = 4
+    scrollJump.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scrollJump.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scrollJump.BorderSizePixel = 0
+
+    local gridJump = Instance.new("UIGridLayout", scrollJump)
+    gridJump.CellSize = UDim2.new(0, 50, 0, 50)
+    gridJump.CellPadding = UDim2.new(0, 6, 0, 6)
+    gridJump.SortOrder = Enum.SortOrder.LayoutOrder
+    gridJump.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+    for _, data in ipairs(BUTTON_LIST) do
+        local btn = Instance.new("ImageButton", scrollJump)
+        btn.BackgroundColor3 = Color3.fromRGB(0,0,0)
+        btn.BackgroundTransparency = 0.35
+        btn.BorderSizePixel = 0
+        btn.Image = data[3] ~= "" and data[3] or ""
+        btn.LayoutOrder = data[1] == "Default" and 0 or 1
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0,6)
+
+        if data[1] == "Default" then
+            local textLabel = Instance.new("TextLabel", btn)
+            textLabel.Size = UDim2.new(1,0,1,0)
+            textLabel.BackgroundTransparency = 1
+            textLabel.Text = "Default"
+            textLabel.Font = Enum.Font.GothamBold
+            textLabel.TextSize = 11
+            textLabel.TextColor3 = Color3.fromRGB(235,235,235)
+        end
+
+        btn.MouseButton1Click:Connect(function()
+            if data[1] == "Default" then
+                stopJumpProtection()
+            else
+                getgenv().FTF_JumpSkinID = data[2]
+                startJumpProtection()
+            end
+            for _,v in pairs(scrollJump:GetChildren()) do
+                if v:IsA("ImageButton") then
+                    TweenService:Create(v,TweenInfo.new(0.15),{BackgroundColor3 = Color3.fromRGB(35,35,35)}):Play()
+                end
+            end
+            TweenService:Create(btn,TweenInfo.new(0.15),{BackgroundColor3 = Color3.fromRGB(65,65,65)}):Play()
+        end)
+    end    
 end
 
 do
@@ -10050,8 +10282,8 @@ task.spawn(function()
         MuteJump = false,
         MuteFall = false,
         MuteHit = false,
-        FootstepMinDist = 0,
-        FootstepMaxDist = 150,
+        FootstepMinDist = 5,
+        FootstepMaxDist = 400,
         FootstepRollOff = 1,
         SelectedFootsteps = "79392671800290",
         SelectedJump = "80853972291847",
@@ -10165,9 +10397,9 @@ task.spawn(function()
                             if t == "Footsteps" then
                                 obj.Volume = (MuteFootsteps and isMe) and 0 or (FootstepVolume / 10)
                                 pcall(function()
-                                    obj.RollOffMinDistance = FootstepMinDist
-                                    obj.RollOffMaxDistance = FootstepMaxDist
-                                    obj.RollOffMode = Enum.RollOffMode.InverseTapered
+                                    obj.RollOffMode = Enum.RollOffMode.Inverse
+                                    obj.RollOffMinDistance = math.clamp(FootstepMinDist, 0, 20)
+                                    obj.RollOffMaxDistance = math.max(FootstepMaxDist, 100)
                                 end)
                             elseif t == "Jump" then
                                 if isMe then obj.Volume = MuteJump and 0 or (JumpVolume / 10) end
@@ -10485,11 +10717,11 @@ task.spawn(function()
     local distBox, distContent = CreateGroupbox(rightColH, "Distância de Passos")
     distBox.LayoutOrder = 1
     local minDistSlider = CreateVolumeSlider(distContent, "Min Distância", 0, 20, FootstepMinDist, function(v) FootstepMinDist = v UpdateAllSounds() end)
-    local maxDistSlider = CreateVolumeSlider(distContent, "Max Distância", 10, 500, FootstepMaxDist, function(v) FootstepMaxDist = v UpdateAllSounds() end)
+    local maxDistSlider = CreateVolumeSlider(distContent, "Max Distância", 100, 1000, FootstepMaxDist, function(v) FootstepMaxDist = v UpdateAllSounds() end)
     local rollOffSlider = CreateVolumeSlider(distContent, "RollOff", 0, 5, FootstepRollOff, function(v) FootstepRollOff = v UpdateAllSounds() end)
     CreateResetButton(distContent, "Reset Distância", function()
-        FootstepMinDist = 0 FootstepMaxDist = 150 FootstepRollOff = 1
-        minDistSlider.SetValue(0) maxDistSlider.SetValue(150) rollOffSlider.SetValue(1) UpdateAllSounds()
+        FootstepMinDist = 5 FootstepMaxDist = 400 FootstepRollOff = 1
+        minDistSlider.SetValue(5) maxDistSlider.SetValue(400) rollOffSlider.SetValue(1) UpdateAllSounds()
     end)
 
     local musicBox, musicContent = CreateGroupbox(rightColH, "Music Player")
