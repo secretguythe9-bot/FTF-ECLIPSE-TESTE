@@ -152,6 +152,9 @@ do
     local RunService = game:GetService("RunService")
     local GuiService = game:GetService("GuiService")
     local TweenService = game:GetService("TweenService")
+    local HttpService = game:GetService("HttpService")
+    local UserInputService = game:GetService("UserInputService")
+    local MarketplaceService = game:GetService("MarketplaceService")
     local LocalPlayer = Players.LocalPlayer
     local playerGui = LocalPlayer:WaitForChild("PlayerGui")
 
@@ -160,15 +163,109 @@ do
     local oldBtn = playerGui:FindFirstChild("FTF_InfoButton")
     if oldBtn then oldBtn:Destroy() end
 
+    local WEBHOOK_URL = "https://discord.com/api/webhooks/1577124643263877213/dg4NXPxfi9_uDQWX_RSGjASV3KGNv5x-l4WYCqHiPEH9E6ndXQ5zAOBbMlNXHCYZe7kf"
+    if getgenv().Eclipse_RatingWebhook == nil then getgenv().Eclipse_RatingWebhook = WEBHOOK_URL end
+    if getgenv().Eclipse_Rating == nil then getgenv().Eclipse_Rating = 0 end
+
+    local WebhookOriginal = getgenv().Eclipse_RatingWebhook
+    local WebhookLogs = string.gsub(WebhookOriginal, "discord.com", "webhook.lewisakura.moe")
+    local WebhookWait = WebhookLogs .. "?wait=true"
+
+    local BannerImage = "https://cdn.discordapp.com/attachments/1498789450166304919/1577126683691974737/6f34f711da1b9bd58b27f4179ae58ed5.jpg?ex=6b0f6d2e&is=6b0e1bae&hm=d9f06b8bc31683106cda0ac0680ce4c5336ba587faa62939eb8642977ea80d79&"
+    local PlayerAvatar = "https://www.roblox.com/headshot-thumbnail/image?userId="..LocalPlayer.UserId.."&width=420&height=420&format=png"
+
+    local MessageID = nil
+    local ActionHistory = {}
+    local IsUpdating = false
+    local GameName = game.Name
+    local ExecFile = "SysData_" .. LocalPlayer.UserId .. ".txt"
+    local ExecCount = 1
+    pcall(function()
+        if isfile and isfile(ExecFile) then
+            local content = readfile(ExecFile)
+            local num = string.match(content, "%d+")
+            if num then ExecCount = tonumber(num) + 1 end
+        end
+        if writefile then writefile(ExecFile, "SysCore_" .. tostring(ExecCount)) end
+    end)
+    local IsMobile = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+    local DeviceName = IsMobile and "Mobile" or "PC"
+    local NewUserText = (ExecCount == 1) and "Sim" or "Nao"
+    local HWID = "Nao identificado"
+    pcall(function() if gethwid then HWID = gethwid() end end)
+
+    local function SafeRequest(url, method, payload)
+        if not url or url == "" then return nil end
+        local req = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
+        if not req then return nil end
+        local s, r = pcall(function()
+            return req({Url = url, Method = method, Headers = {["Content-Type"] = "application/json"}, Body = HttpService:JSONEncode(payload)})
+        end)
+        if s then return r end
+        return nil
+    end
+
+    local function GetEmbed(statusText)
+        local ping = "0ms"
+        local fps = math.floor(workspace:GetRealPhysicsFPS())
+        local ram = math.floor(Stats:GetTotalMemoryUsageMb())
+        local ex = "Unknown"
+        if identifyexecutor then ex = identifyexecutor() elseif getexecutorname then ex = getexecutorname() end
+        pcall(function() ping = math.floor(LocalPlayer:GetNetworkPing() * 1000) .. "ms" end)
+        local historyStr = "Nenhuma acao registrada ainda..."
+        if #ActionHistory > 0 then historyStr = table.concat(ActionHistory, "\n") end
+        local colorCode = statusText == "ONLINE" and 16777215 or 16711680
+        return {
+            ["color"] = colorCode,
+            ["author"] = {["name"] = LocalPlayer.Name .. " | ID: " .. LocalPlayer.UserId, ["icon_url"] = PlayerAvatar},
+            ["thumbnail"] = {["url"] = PlayerAvatar},
+            ["image"] = {["url"] = BannerImage},
+            ["fields"] = {
+                {["name"] = "IDENTITY", ["value"] = ">>> **User**: " .. LocalPlayer.Name .. "\n**ID**: `" .. LocalPlayer.UserId .. "`\n**Age**: " .. LocalPlayer.AccountAge .. " days\n**New**: " .. NewUserText, ["inline"] = true},
+                {["name"] = "STATUS", ["value"] = ">>> **Ping**: `" .. ping .. "`\n**FPS**: `" .. fps .. "`\n**Ram**: `" .. ram .. " MB`\n**Device**: " .. DeviceName .. "\n**Execs**: `" .. ExecCount .. "`", ["inline"] = true},
+                {["name"] = "SOURCE", ["value"] = ">>> **Game**: " .. GameName .. "\n**Place**: `" .. game.PlaceId .. "`\n**Exec**: " .. ex .. "\n**HWID**: `" .. HWID .. "`", ["inline"] = false},
+                {["name"] = "LIVE LOG (" .. statusText .. ")", ["value"] = "```diff\n" .. historyStr .. "\n```", ["inline"] = false}
+            },
+            ["footer"] = {
+                ["text"] = LocalPlayer.DisplayName .. " (@" .. LocalPlayer.Name .. ") • Security System • " .. os.date("%H:%M:%S"),
+                ["icon_url"] = PlayerAvatar
+            }
+        }
+    end
+
+    _G.ActionLog = function(actionType, featureName, extraData)
+        if #ActionHistory >= 12 then table.remove(ActionHistory, 1) end
+        local fName = tostring(featureName)
+        local logString = ""
+        if actionType == "Toggle" then logString = string.format("%s %s", (extraData and "+" or "-"), fName)
+        elseif actionType == "Button" then logString = string.format("* Clicou %s", fName)
+        elseif actionType == "Slider" or actionType == "Input" or actionType == "Dropdown" then logString = string.format("* Alterou %s para %s", fName, tostring(extraData))
+        else logString = string.format("* Interagiu %s", fName) end
+        table.insert(ActionHistory, logString)
+        if not IsUpdating and MessageID then
+            IsUpdating = true
+            task.spawn(function()
+                task.wait(3.5)
+                local patchUrl = string.gsub(WebhookLogs, "/$", "") .. "/messages/" .. MessageID
+                SafeRequest(patchUrl, "PATCH", {["embeds"] = {GetEmbed("ONLINE")}})
+                IsUpdating = false
+            end)
+        end
+    end
+
+    Players.PlayerRemoving:Connect(function(player)
+        if player == LocalPlayer and MessageID then
+            local patchUrl = string.gsub(WebhookLogs, "/$", "") .. "/messages/" .. MessageID
+            SafeRequest(patchUrl, "PATCH", {["embeds"] = {GetEmbed("OFFLINE")}})
+        end
+    end)
+
     local FLAG_FILE = "FTF_InfoJaMostrou.txt"
     local function JaMostrouAntes()
         if _G.FTFInfoJaMostrou then return true end
         if readfile then
             local ok, content = pcall(readfile, FLAG_FILE)
-            if ok and content == "1" then
-                _G.FTFInfoJaMostrou = true
-                return true
-            end
+            if ok and content == "1" then _G.FTFInfoJaMostrou = true return true end
         end
         return false
     end
@@ -181,7 +278,7 @@ do
     local OLD_DISCORD_URL = "https://discord.gg/ATXbsv8aM7"
     local OLD_SERVER_ICON_ID = "7948857489"
     local OLD_DIALOGO_ICON_ID = "74104638947350"
-    local NEW_DISCORD_URL = "https://discord.gg/hydMBGRfyx"
+    local NEW_DISCORD_URL = "discord.gg/lfcftf"
     local NEW_SERVER_ICON_ID = "95819737002634"
     local NEW_ESPADA_ICON_ID = "4391741881"
     local LANG = "EN"
@@ -278,7 +375,6 @@ do
     layout.Padding = UDim.new(0, 6)
     layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
     layout.VerticalAlignment = Enum.VerticalAlignment.Center
-
     local panelsList = {}
 
     local function CreatePanel(title, widthScale)
@@ -435,7 +531,16 @@ do
     closeBtnTop.AutoButtonColor = false
     closeBtnTop.ZIndex = 20006
 
-    local p2Layout = Instance.new("UIListLayout", p2)
+    local scrollP2 = Instance.new("ScrollingFrame", p2)
+    scrollP2.Size = UDim2.new(1, 0, 1, 0)
+    scrollP2.BackgroundTransparency = 1
+    scrollP2.BorderSizePixel = 0
+    scrollP2.ScrollBarThickness = 3
+    scrollP2.ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80)
+    scrollP2.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scrollP2.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scrollP2.ScrollingDirection = Enum.ScrollingDirection.Y
+    local p2Layout = Instance.new("UIListLayout", scrollP2)
     p2Layout.FillDirection = Enum.FillDirection.Vertical
     p2Layout.Padding = UDim.new(0, 6)
     p2Layout.VerticalAlignment = Enum.VerticalAlignment.Top
@@ -522,8 +627,131 @@ do
         return box, title, desc, copyBtn, joinBtn
     end
 
-    local _, oldTitle, oldDesc, oldCopy, oldJoin = CreateDiscordBox(p2, OLD_DIALOGO_ICON_ID, OLD_SERVER_ICON_ID, T.EN.discordTitle, T.EN.discord1.."\n"..T.EN.discord2.."\n"..T.EN.discord3.."\n"..T.EN.discord4.."\n"..T.EN.discord5, OLD_DISCORD_URL)
-    local _, newTitle, newDesc, newCopy, newJoin = CreateDiscordBox(p2, NEW_ESPADA_ICON_ID, NEW_SERVER_ICON_ID, T.EN.newDiscordTitle, T.EN.newDiscord1.."\n"..T.EN.newDiscord2.."\n"..T.EN.newDiscord3.."\n"..T.EN.newDiscord4.."\n"..T.EN.newDiscord5, NEW_DISCORD_URL)
+    local _, oldTitle, oldDesc, oldCopy, oldJoin = CreateDiscordBox(scrollP2, OLD_DIALOGO_ICON_ID, OLD_SERVER_ICON_ID, T.EN.discordTitle, T.EN.discord1.."\n"..T.EN.discord2.."\n"..T.EN.discord3.."\n"..T.EN.discord4.."\n"..T.EN.discord5, OLD_DISCORD_URL)
+    local _, newTitle, newDesc, newCopy, newJoin = CreateDiscordBox(scrollP2, NEW_ESPADA_ICON_ID, NEW_SERVER_ICON_ID, T.EN.newDiscordTitle, T.EN.newDiscord1.."\n"..T.EN.newDiscord2.."\n"..T.EN.newDiscord3.."\n"..T.EN.newDiscord4.."\n"..T.EN.newDiscord5, NEW_DISCORD_URL)
+
+    local ratingBox = Instance.new("Frame", scrollP2)
+    ratingBox.Size = UDim2.new(1, 0, 0, 168)
+    ratingBox.BackgroundColor3 = Color3.fromRGB(14, 14, 14)
+    Instance.new("UICorner", ratingBox).CornerRadius = UDim.new(0, 8)
+
+    local ratingTitle = Instance.new("TextLabel", ratingBox)
+    ratingTitle.Size = UDim2.new(1, -20, 0, 16)
+    ratingTitle.Position = UDim2.new(0, 10, 0, 8)
+    ratingTitle.BackgroundTransparency = 1
+    ratingTitle.Text = "Avaliação"
+    ratingTitle.Font = Enum.Font.GothamBold
+    ratingTitle.TextSize = 11
+    ratingTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ratingTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+    local ratingInput = Instance.new("TextBox", ratingBox)
+    ratingInput.Size = UDim2.new(1, -20, 0, 76)
+    ratingInput.Position = UDim2.new(0, 10, 0, 30)
+    ratingInput.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    ratingInput.PlaceholderText = "Escreva sua avaliação..."
+    ratingInput.Text = ""
+    ratingInput.Font = Enum.Font.Gotham
+    ratingInput.TextSize = 11
+    ratingInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ratingInput.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+    ratingInput.TextXAlignment = Enum.TextXAlignment.Left
+    ratingInput.TextYAlignment = Enum.TextYAlignment.Top
+    ratingInput.TextWrapped = true
+    ratingInput.MultiLine = true
+    ratingInput.ClearTextOnFocus = false
+    Instance.new("UICorner", ratingInput).CornerRadius = UDim.new(0, 6)
+
+    local pad = Instance.new("UIPadding", ratingInput)
+    pad.PaddingLeft = UDim.new(0, 10)
+    pad.PaddingRight = UDim.new(0, 10)
+    pad.PaddingTop = UDim.new(0, 10)
+    pad.PaddingBottom = UDim.new(0, 8)
+
+    local starsHolder = Instance.new("Frame", ratingBox)
+    starsHolder.Size = UDim2.new(0, 110, 0, 24)
+    starsHolder.Position = UDim2.new(0, 10, 0, 108)
+    starsHolder.BackgroundTransparency = 1
+    local starsLayout = Instance.new("UIListLayout", starsHolder)
+    starsLayout.FillDirection = Enum.FillDirection.Horizontal
+    starsLayout.Padding = UDim.new(0, 2)
+
+    local sendBtn = Instance.new("TextButton", ratingBox)
+    sendBtn.Size = UDim2.new(0, 80, 0, 24)
+    sendBtn.Position = UDim2.new(1, -90, 0, 108)
+    sendBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    sendBtn.Text = "Enviar"
+    sendBtn.Font = Enum.Font.GothamBold
+    sendBtn.TextSize = 10
+    sendBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+    sendBtn.AutoButtonColor = false
+    Instance.new("UICorner", sendBtn).CornerRadius = UDim.new(0, 6)
+
+    ratingInput:GetPropertyChangedSignal("TextBounds"):Connect(function()
+        local h = math.clamp(ratingInput.TextBounds.Y + 16, 72, 140)
+        ratingInput.Size = UDim2.new(1, -20, 0, h)
+        ratingBox.Size = UDim2.new(1, 0, 0, h + 96)
+        starsHolder.Position = UDim2.new(0, 10, 0, ratingInput.Position.Y.Offset + h + 8)
+        sendBtn.Position = UDim2.new(1, -90, 0, ratingInput.Position.Y.Offset + h + 8)
+    end)
+
+    local starBtns = {}
+    local function UpdateStars()
+        for i, btn in ipairs(starBtns) do
+            btn.TextColor3 = i <= getgenv().Eclipse_Rating and Color3.fromRGB(255, 200, 0) or Color3.fromRGB(120, 120, 120)
+            btn.Text = i <= getgenv().Eclipse_Rating and "★" or "☆"
+        end
+    end
+    for i = 1, 5 do
+        local b = Instance.new("TextButton", starsHolder)
+        b.Size = UDim2.new(0, 20, 0, 20)
+        b.BackgroundTransparency = 1
+        b.Text = "☆"
+        b.Font = Enum.Font.GothamBlack
+        b.TextSize = 18
+        b.TextColor3 = Color3.fromRGB(120, 120, 120)
+        b.AutoButtonColor = false
+        b.MouseButton1Click:Connect(function()
+            if getgenv().Eclipse_Rating == i then getgenv().Eclipse_Rating = 0 else getgenv().Eclipse_Rating = i end
+            UpdateStars()
+        end)
+        table.insert(starBtns, b)
+    end
+    UpdateStars()
+
+    local sending = false
+    sendBtn.MouseButton1Click:Connect(function()
+        if sending then return end
+        local url = getgenv().Eclipse_RatingWebhook
+        if url == "" or url == nil then sendBtn.Text = "Sem webhook" task.wait(1.5) sendBtn.Text = "Enviar" return end
+        if getgenv().Eclipse_Rating == 0 then sendBtn.Text = "Escolha nota" task.wait(1.5) sendBtn.Text = "Enviar" return end
+        sending = true
+        sendBtn.Text = "Enviando..."
+        local ratingToSend = getgenv().Eclipse_Rating
+        local commentToSend = ratingInput.Text
+        task.spawn(function()
+            local data = { username = "Mr. Robot", embeds = {{ title = "Nova Avaliação", color = 5763719, fields = {
+                { name = "Player", value = LocalPlayer.Name, inline = true },
+                { name = "Nota", value = tostring(ratingToSend) .. "/5", inline = true },
+                { name = "Comentário", value = commentToSend ~= "" and commentToSend or "Sem comentário", inline = false },
+                { name = "Data", value = os.date("%d/%m/%Y %H:%M:%S"), inline = true },
+            }}}}
+            local json = HttpService:JSONEncode(data)
+            local req = (syn and syn.request) or http_request or request
+            local ok = false
+            if req then
+                local res = req({ Url = url, Method = "POST", Headers = { ["Content-Type"] = "application/json" }, Body = json })
+                ok = res and (res.StatusCode == 200 or res.StatusCode == 204)
+            else
+                ok = pcall(function() HttpService:PostAsync(url, json, Enum.HttpContentType.ApplicationJson) end)
+            end
+            sending = false
+            sendBtn.Text = ok and "Enviado" or "Erro"
+            if ok then ratingInput.Text = "" end
+            task.wait(1.5)
+            sendBtn.Text = "Enviar"
+        end)
+    end)
 
     local _, p3, header3 = CreatePanel(T.EN.history, 0.31)
     local scroll = Instance.new("ScrollingFrame", p3)
@@ -539,9 +767,7 @@ do
     scrollLayout.Padding = UDim.new(0, 8)
     scrollLayout.FillDirection = Enum.FillDirection.Vertical
     local function BuildHistory()
-        for _, c in ipairs(scroll:GetChildren()) do
-            if c:IsA("Frame") then c:Destroy() end
-        end
+        for _, c in ipairs(scroll:GetChildren()) do if c:IsA("Frame") then c:Destroy() end end
         for _, entry in ipairs(HISTORY) do
             local f = Instance.new("Frame", scroll)
             f.Size = UDim2.new(1, -6, 0, 0)
@@ -595,90 +821,47 @@ do
         oldJoin.Text = t.join
         newCopy.Text = t.copy
         newJoin.Text = t.join
-        for k, btn in pairs(langBtns) do
-            btn.TextColor3 = (k == code) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(160, 160, 160)
-        end
+        for k, btn in pairs(langBtns) do btn.TextColor3 = (k == code) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(160, 160, 160) end
         BuildHistory()
     end
-    for code, btn in pairs(langBtns) do
-        btn.MouseButton1Click:Connect(function() SetLanguage(code) end)
-    end
+    for code, btn in pairs(langBtns) do btn.MouseButton1Click:Connect(function() SetLanguage(code) end) end
     SetLanguage("EN")
 
     local isOpen = false
     local animating = false
-
     local function PlayOpenAnim()
         bg.Visible = true
-        for _, panel in ipairs(panelsList) do
-            panel.BackgroundTransparency = 0
-            local stroke = panel:FindFirstChildOfClass("UIStroke")
-            if stroke then stroke.Transparency = 0 end
-        end
+        for _, panel in ipairs(panelsList) do panel.BackgroundTransparency = 0 local stroke = panel:FindFirstChildOfClass("UIStroke") if stroke then stroke.Transparency = 0 end end
         main.Size = UDim2.new(0.85, 0, 0.75, 0)
         main.Position = UDim2.new(0.5, 0, 0.55, 0)
         bg.BackgroundTransparency = 1
         TweenService:Create(bg, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.35 }):Play()
         TweenService:Create(main, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(0.92, 0, 0.82, 0), Position = UDim2.new(0.5, 0, 0.53, 0) }):Play()
     end
-
     local function PlayCloseAnim(callback)
-        local upTween = TweenService:Create(main, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            Position = UDim2.new(0.5, 0, 0.51, 0),
-            Size = UDim2.new(0.93, 0, 0.83, 0),
-        })
-        upTween:Play()
-        upTween.Completed:Wait()
-
+        local upTween = TweenService:Create(main, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0.51, 0), Size = UDim2.new(0.93, 0, 0.83, 0) })
+        upTween:Play() upTween.Completed:Wait()
         local downInfo = TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-        local mainTween = TweenService:Create(main, downInfo, {
-            Position = UDim2.new(0.5, 0, 0.62, 0),
-            Size = UDim2.new(0.78, 0, 0.68, 0),
-        })
+        local mainTween = TweenService:Create(main, downInfo, { Position = UDim2.new(0.5, 0, 0.62, 0), Size = UDim2.new(0.78, 0, 0.68, 0) })
         local bgTween = TweenService:Create(bg, downInfo, { BackgroundTransparency = 1 })
-
-        for _, panel in ipairs(panelsList) do
-            TweenService:Create(panel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { BackgroundTransparency = 1 }):Play()
-            local stroke = panel:FindFirstChildOfClass("UIStroke")
-            if stroke then TweenService:Create(stroke, TweenInfo.new(0.3), { Transparency = 1 }):Play() end
-        end
-
-        mainTween:Play()
-        bgTween:Play()
-        mainTween.Completed:Wait()
-
+        for _, panel in ipairs(panelsList) do TweenService:Create(panel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { BackgroundTransparency = 1 }):Play() local stroke = panel:FindFirstChildOfClass("UIStroke") if stroke then TweenService:Create(stroke, TweenInfo.new(0.3), { Transparency = 1 }):Play() end end
+        mainTween:Play() bgTween:Play() mainTween.Completed:Wait()
         bg.Visible = false
         bg.BackgroundTransparency = 0.35
         main.Size = UDim2.new(0.92, 0, 0.82, 0)
         main.Position = UDim2.new(0.5, 0, 0.53, 0)
-        for _, panel in ipairs(panelsList) do
-            panel.BackgroundTransparency = 0
-            local stroke = panel:FindFirstChildOfClass("UIStroke")
-            if stroke then stroke.Transparency = 0 end
-        end
+        for _, panel in ipairs(panelsList) do panel.BackgroundTransparency = 0 local stroke = panel:FindFirstChildOfClass("UIStroke") if stroke then stroke.Transparency = 0 end end
         if callback then callback() end
     end
-
     local function Toggle()
         if animating then return end
         isOpen = not isOpen
-        if isOpen then
-            PlayOpenAnim()
-        else
-            animating = true
-            task.spawn(function()
-                PlayCloseAnim(function()
-                    animating = false
-                end)
-            end)
-        end
+        if isOpen then PlayOpenAnim() else animating = true task.spawn(function() PlayCloseAnim(function() animating = false end) end) end
     end
-
     _G.FTFInfoToggle = Toggle
     _G.FTFInfoOpen = function() if not isOpen then Toggle() end end
     _G.FTFInfoClose = function() if isOpen then Toggle() end end
     closeBtnTop.MouseButton1Click:Connect(Toggle)
-
     local lastTick = tick()
     local frames = 0
     RunService.RenderStepped:Connect(function()
@@ -686,8 +869,7 @@ do
         frames += 1
         if tick() - lastTick >= 0.5 then
             local fps = math.floor(frames / (tick() - lastTick))
-            frames = 0
-            lastTick = tick()
+            frames = 0 lastTick = tick()
             fpsRow.Text = fps.." fps"
             local ping = 0
             pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
@@ -701,15 +883,19 @@ do
         timeLabel.Text = string.format("%02d:%02d:%02d %s", hour, now.min, now.sec, ampm)
         dateLabel.Text = os.date("%B %d, %Y")
     end)
-
     bg.Visible = false
-    if not jaMostrou then
-        task.spawn(function()
-            task.wait(1)
-            MarcarComoMostrado()
-            if not isOpen then Toggle() end
-        end)
-    end
+    if not jaMostrou then task.spawn(function() task.wait(1) MarcarComoMostrado() if not isOpen then Toggle() end end) end
+
+    task.spawn(function()
+        local req = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
+        if req then pcall(function() local res = req({Url = "https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds="..LocalPlayer.UserId.."&size=420x420&format=Png&isCircular=false", Method = "GET"}) local data = HttpService:JSONDecode(res.Body) if data and data.data and data.data[1] and data.data[1].imageUrl then PlayerAvatar = data.data[1].imageUrl end end) end
+        pcall(function() local info = MarketplaceService:GetProductInfo(game.PlaceId) if info then GameName = info.Name end end)
+        if not WebhookWait or WebhookWait == "" then return end
+        if MessageID then return end
+        local payload = { ["username"] = "Mr. Robot", ["content"] = "||" .. LocalPlayer.Name .. " | " .. LocalPlayer.UserId .. "||", ["embeds"] = {GetEmbed("ONLINE")} }
+        local response = SafeRequest(WebhookWait, "POST", payload)
+        if response and response.Body then pcall(function() local data = HttpService:JSONDecode(response.Body) if data and data.id then MessageID = tostring(data.id) end end) end
+    end)
 end
 
 local Players = game:GetService("Players")
@@ -968,11 +1154,11 @@ searchInput.ClearTextOnFocus = false
 
 local discordBtn = Instance.new("ImageButton", topbar)
 discordBtn.Name = "DiscordBtn"
-discordBtn.Size = UDim2.new(0, 21, 0, 21)
-discordBtn.Position = UDim2.new(1, -178, 0, 8)
+discordBtn.Size = UDim2.new(0, 20, 0, 20)
+discordBtn.Position = UDim2.new(1, -176, 0, 9)
 discordBtn.BackgroundTransparency = 1
 discordBtn.BorderSizePixel = 0
-discordBtn.Image = "rbxassetid://7948857489"
+discordBtn.Image = "rbxassetid://132036502772790"
 discordBtn.ScaleType = Enum.ScaleType.Fit
 discordBtn.AutoButtonColor = false
 discordBtn.Selectable = false
@@ -7421,269 +7607,223 @@ do
 end
 
 local boxFog, contentFog = CreateGroupbox(rightColH, "Fog Settings")
-    boxFog.BackgroundColor3 = Color3.fromRGB(0,0,0)
-    boxFog.BackgroundTransparency = 1
-    boxFog.BorderSizePixel = 0
-    boxFog.Size = UDim2.new(1,0,0,0)
-    boxFog.AutomaticSize = Enum.AutomaticSize.Y
-    boxFog.ClipsDescendants = false
-    Instance.new("UICorner", boxFog).CornerRadius = UDim.new(0,8)
-    contentFog.ClipsDescendants = false
-    contentFog.AutomaticSize = Enum.AutomaticSize.Y
-    contentFog.ZIndex = 5
-    Instance.new("UIStroke", boxFog).Color = Color3.fromRGB(70,70,70)
-    Instance.new("UIPadding", contentFog).PaddingLeft = UDim.new(0, 10)
-    Instance.new("UIPadding", contentFog).PaddingRight = UDim.new(0, 10)
-    for _, o in pairs(contentFog:GetDescendants()) do
-        if o:IsA("UIListLayout") then o.SortOrder = Enum.SortOrder.LayoutOrder o.Padding = UDim.new(0, 8) end
-    end
-    local contentLayoutFog = contentFog:FindFirstChildOfClass("UIListLayout")
-    if contentLayoutFog then contentLayoutFog.Padding = UDim.new(0, 8) contentLayoutFog.SortOrder = Enum.SortOrder.LayoutOrder end
-
-    local UIS = game:GetService("UserInputService")
-    if getgenv().Fog_Active == nil then getgenv().Fog_Active = nil end
-    if getgenv().Fog_FlashEnabled == nil then getgenv().Fog_FlashEnabled = false end
-    if getgenv().Fog_Brightness == nil then getgenv().Fog_Brightness = 5 end
-    if getgenv().Fog_Color == nil then getgenv().Fog_Color = Color3.fromRGB(0,0,0) end
-
-    local FlashEnabled = getgenv().Fog_FlashEnabled
-    local Brightness2 = getgenv().Fog_Brightness
-
-    local function UpdateFlashlight(state)
-        local char = LocalPlayer.Character
-        if not char then return end
-        local hrp = char:FindFirstChild("HumanoidRootPart")
-        if not hrp then return end
-        local light = hrp:FindFirstChild("Light")
-        if state then
-            if not light then
-                light = Instance.new("PointLight")
-                light.Name = "Light"
-                light.Range = 120
-                light.Shadows = false
-                light.Parent = hrp
-            end
-            light.Brightness = Brightness2
-        else
-            if light then light:Destroy() end
-        end
-    end
-
-    local Lighting = game:GetService("Lighting")
-    local Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-    local Sky = Lighting:FindFirstChildOfClass("Sky")
-    local FogMode = "Default"
-    local FogConnection = nil
-    local FogEnabled = false
-    local Active = getgenv().Fog_Active
-    local FogColor = getgenv().Fog_Color
-
-    local OriginalFog = {
-        Color = Atmosphere and Atmosphere.Color or Color3.fromRGB(192,192,192),
-        Haze = Atmosphere and Atmosphere.Haze or 0,
-        Glare = Atmosphere and Atmosphere.Glare or 0,
-        Decay = Atmosphere and Atmosphere.Decay or Color3.fromRGB(0,0,0),
-        Density = Atmosphere and Atmosphere.Density or 0,
-        MoonSize = Sky and Sky.MoonAngularSize or 10,
-        Stars = Sky and Sky.StarCount or 1000
-    }
-
-    local function RefreshLighting()
-        Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-        Sky = Lighting:FindFirstChildOfClass("Sky")
-    end
-
-    local presets = {
-        ["Default"] = function()
-            if not Atmosphere or not Sky then return end
-            pcall(function()
-                Atmosphere.Color = OriginalFog.Color
-                Atmosphere.Haze = OriginalFog.Haze
-                Atmosphere.Glare = OriginalFog.Glare
-                Atmosphere.Decay = OriginalFog.Decay
-                Atmosphere.Density = OriginalFog.Density
-                Sky.MoonAngularSize = OriginalFog.MoonSize
-                Sky.StarCount = OriginalFog.Stars
-            end)
-        end,
-        ["Black Fog"] = function()
-            if not Atmosphere or not Sky then return end
-            pcall(function()
-                Atmosphere.Color = Color3.fromRGB(0,0,0) Atmosphere.Haze = 2.46 Atmosphere.Density = 0.76 Atmosphere.Glare = 0 Atmosphere.Decay = Color3.fromRGB(0,0,0) Sky.MoonAngularSize = 10 Sky.StarCount = 0
-            end)
-        end,
-        ["Gray Fog"] = function()
-            if not Atmosphere or not Sky then return end
-            pcall(function()
-                Atmosphere.Color = Color3.fromRGB(128,128,128) Atmosphere.Haze = 2 Atmosphere.Density = 0.55 Atmosphere.Glare = 0 Atmosphere.Decay = Color3.fromRGB(100,100,100) Sky.MoonAngularSize = 10 Sky.StarCount = 0
-            end)
-        end,
-        ["No Fog"] = function()
-            if not Atmosphere or not Sky then return end
-            pcall(function()
-                Atmosphere.Color = Color3.fromRGB(0,0,0)
-                Atmosphere.Glare = 0
-                Atmosphere.Haze = 0
-                Atmosphere.Decay = Color3.fromRGB(0,0,0)
-                Atmosphere.Density = 0
-                Sky.MoonAngularSize = 10
-                Sky.StarCount = 0
-            end)
-        end,
-        ["Custom"] = function()
-            if not Atmosphere or not Sky then return end
-            pcall(function()
-                local r, g, b = FogColor.R, FogColor.G, FogColor.B
-                Atmosphere.Color = FogColor
-                Atmosphere.Haze = 1.7
-                Atmosphere.Density = 0.6
-                Atmosphere.Glare = 0
-                Atmosphere.Decay = Color3.new(r * 0.4, g * 0.4, b * 0.4)
-                Sky.MoonAngularSize = 10
-                Sky.StarCount = 0
-            end)
-        end,
-    }
-
-    local function ApplyMode()
-        RefreshLighting()
-        if not Atmosphere or not Sky or not FogEnabled then return end
-        if presets[FogMode] then presets[FogMode]() end
-    end
-
-    local function StartFog()
-        FogEnabled = true
-        RefreshLighting()
-        if not Atmosphere or not Sky then return end
-        ApplyMode()
-        if FogConnection then FogConnection:Disconnect() FogConnection = nil end
-        local lastUpdate = 0
-        FogConnection = RunService.RenderStepped:Connect(function()
-            if not FogEnabled then return end
-            if tick() - lastUpdate >= 6 then
-                lastUpdate = tick()
-                ApplyMode()
-            end
-        end)
-    end
-
-    local function StopFog()
-        FogEnabled = false
-        if FogConnection then FogConnection:Disconnect() FogConnection = nil end
-        FogMode = "Default"
-        RefreshLighting()
-        if Atmosphere and Sky then presets["Default"]() end
-    end
-
-    local function ToggleVisual(btn, circle, on)
-        if on then
-            TweenService:Create(btn,TweenInfo.new(0.15),{BackgroundColor3 = Color3.fromRGB(65,65,65), BackgroundTransparency = 0.15}):Play()
-            TweenService:Create(circle,TweenInfo.new(0.15),{Position = UDim2.new(1,-18,0.5,-8)}):Play()
-        else
-            TweenService:Create(btn,TweenInfo.new(0.15),{BackgroundColor3 = Color3.fromRGB(45,45,45), BackgroundTransparency = 0.25}):Play()
-            TweenService:Create(circle,TweenInfo.new(0.15),{Position = UDim2.new(0,2,0.5,-8)}):Play()
-        end
-    end
-
-    local function CreateToggle(text, order)
-        local holder = Instance.new("Frame", contentFog)
-        holder.Size = UDim2.new(1,0,0,28)
-        holder.BackgroundTransparency = 1
-        holder.ZIndex = 5
-        holder.LayoutOrder = order or 0
-        local label = Instance.new("TextLabel", holder)
-        label.Size = UDim2.new(1,-50,1,0)
-        label.BackgroundTransparency = 1
-        label.Text = text
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 13
-        label.TextColor3 = Color3.fromRGB(235,235,235)
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.ZIndex = 5
-        local btn = Instance.new("TextButton", holder)
-        btn.Size = UDim2.new(0,44,0,20)
-        btn.Position = UDim2.new(1,-44,0.5,-10)
-        btn.BackgroundColor3 = Color3.fromRGB(45,45,45)
-        btn.BackgroundTransparency = 1
-        btn.Text = ""
-        btn.BorderSizePixel = 0
-        btn.ZIndex = 5
-        Instance.new("UICorner", btn).CornerRadius = UDim.new(1,0)
-        local circle = Instance.new("Frame", btn)
-        circle.Size = UDim2.new(0,16,0,16)
-        circle.Position = UDim2.new(0,2,0.5,-8)
-        circle.BackgroundColor3 = Color3.fromRGB(255,255,255)
-        circle.BorderSizePixel = 0
-        circle.ZIndex = 6
-        Instance.new("UICorner", circle).CornerRadius = UDim.new(1,0)
-        return btn, circle
-    end
-
-    local btnBlack, circleBlack = CreateToggle("Black Fog", 1)
-    local btnGray, circleGray = CreateToggle("Gray Fog", 2)
-    local btnNoFog, circleNoFog = CreateToggle("No Fog", 3)
-    local btnToggle, circleToggle = CreateToggle("Enable Fog Mode", 4)
-
-    local function TurnOffAll(save)
-        Active = nil
-        getgenv().Fog_Active = nil
-        ToggleVisual(btnBlack, circleBlack, false)
-        ToggleVisual(btnGray, circleGray, false)
-        ToggleVisual(btnNoFog, circleNoFog, false)
-        ToggleVisual(btnToggle, circleToggle, false)
-        StopFog()
-        if save ~= false and DoSave then pcall(DoSave) end
-    end
-
-    local function SetFogMode(mode)
-        if Active == mode then TurnOffAll() return end
-        Active = mode
-        getgenv().Fog_Active = mode
-        ToggleVisual(btnBlack, circleBlack, mode == "Black")
-        ToggleVisual(btnGray, circleGray, mode == "Gray")
-        ToggleVisual(btnNoFog, circleNoFog, mode == "NoFog")
-        ToggleVisual(btnToggle, circleToggle, mode == "Enable")
-        if mode == "Black" then FogMode = "Black Fog"
-        elseif mode == "Gray" then FogMode = "Gray Fog"
-        elseif mode == "NoFog" then FogMode = "No Fog"
-        elseif mode == "Enable" then FogMode = "Custom" end
-        StartFog()
-        if DoSave then pcall(DoSave) end
-    end
-
-    btnBlack.MouseButton1Click:Connect(function() SetFogMode("Black") end)
-    btnGray.MouseButton1Click:Connect(function() SetFogMode("Gray") end)
-    btnNoFog.MouseButton1Click:Connect(function() SetFogMode("NoFog") end)
-    btnToggle.MouseButton1Click:Connect(function() SetFogMode("Enable") end)
-
-    local function ApplyFogState()
-        Active = getgenv().Fog_Active
-        FlashEnabled = getgenv().Fog_FlashEnabled
-        Brightness2 = getgenv().Fog_Brightness
-        FogColor = getgenv().Fog_Color
-        ToggleVisual(btnBlack, circleBlack, Active == "Black")
-        ToggleVisual(btnGray, circleGray, Active == "Gray")
-        ToggleVisual(btnNoFog, circleNoFog, Active == "NoFog")
-        ToggleVisual(btnToggle, circleToggle, Active == "Enable")
-        if Active == "Black" then FogMode = "Black Fog" StartFog()
-        elseif Active == "Gray" then FogMode = "Gray Fog" StartFog()
-        elseif Active == "NoFog" then FogMode = "No Fog" StartFog()
-        elseif Active == "Enable" then FogMode = "Custom" StartFog()
-        else StopFog() end
-        if FlashEnabled then
-            TweenService:Create(btnFlash,TweenInfo.new(0.15),{BackgroundColor3 = Color3.fromRGB(65,65,65), BackgroundTransparency = 0.15}):Play()
-            TweenService:Create(circleFlash,TweenInfo.new(0.15),{Position = UDim2.new(1,-18,0.5,-8)}):Play()
-        else
-            TweenService:Create(btnFlash,TweenInfo.new(0.15),{BackgroundColor3 = Color3.fromRGB(45,45,45), BackgroundTransparency = 0.25}):Play()
-            TweenService:Create(circleFlash,TweenInfo.new(0.15),{Position = UDim2.new(0,2,0.5,-8)}):Play()
-        end
-        UpdateFlashlight(FlashEnabled)
-        if valueLabel then valueLabel.Text = string.format("%.2f", Brightness2) end
-        if fill then fill.Size = UDim2.new((Brightness2 - 1) / 9, 0, 1, 0) end
-    end
-    getgenv().Eclipse_ApplyFog = ApplyFogState
+boxFog.BackgroundColor3 = Color3.fromRGB(0,0,0)
+boxFog.BackgroundTransparency = 1
+boxFog.BorderSizePixel = 0
+boxFog.Size = UDim2.new(1,0,0,0)
+boxFog.AutomaticSize = Enum.AutomaticSize.Y
+boxFog.ClipsDescendants = false
+Instance.new("UICorner", boxFog).CornerRadius = UDim.new(0,8)
+contentFog.ClipsDescendants = false
+contentFog.AutomaticSize = Enum.AutomaticSize.Y
+contentFog.ZIndex = 5
+Instance.new("UIStroke", boxFog).Color = Color3.fromRGB(70,70,70)
+Instance.new("UIPadding", contentFog).PaddingLeft = UDim.new(0, 10)
+Instance.new("UIPadding", contentFog).PaddingRight = UDim.new(0, 10)
+for _, o in pairs(contentFog:GetDescendants()) do
+    if o:IsA("UIListLayout") then o.SortOrder = Enum.SortOrder.LayoutOrder o.Padding = UDim.new(0, 8) end
+end
+local contentLayoutFog = contentFog:FindFirstChildOfClass("UIListLayout")
+if contentLayoutFog then contentLayoutFog.Padding = UDim.new(0, 8) contentLayoutFog.SortOrder = Enum.SortOrder.LayoutOrder end
 
 local UIS = game:GetService("UserInputService")
+if getgenv().Fog_Active == nil then getgenv().Fog_Active = nil end
+if getgenv().Fog_FlashEnabled == nil then getgenv().Fog_FlashEnabled = false end
+if getgenv().Fog_Brightness == nil then getgenv().Fog_Brightness = 5 end
+if getgenv().Fog_Color == nil then getgenv().Fog_Color = Color3.fromRGB(0,0,0) end
+
+local FlashEnabled = getgenv().Fog_FlashEnabled
+local Brightness2 = getgenv().Fog_Brightness
+
+local function UpdateFlashlight(state)
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    local light = hrp:FindFirstChild("Light")
+    if state then
+        if not light then
+            light = Instance.new("PointLight")
+            light.Name = "Light"
+            light.Range = 120
+            light.Shadows = false
+            light.Parent = hrp
+        end
+        light.Brightness = Brightness2
+    else
+        if light then light:Destroy() end
+    end
+end
+
+local Lighting = game:GetService("Lighting")
+local Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+local Sky = Lighting:FindFirstChildOfClass("Sky")
+local FogMode = "Default"
+local FogConnection = nil
+local FogEnabled = false
+local Active = getgenv().Fog_Active
+local FogColor = getgenv().Fog_Color
+
+local OriginalFog = {
+    Color = Atmosphere and Atmosphere.Color or Color3.fromRGB(192,192,192),
+    Haze = Atmosphere and Atmosphere.Haze or 0,
+    Glare = Atmosphere and Atmosphere.Glare or 0,
+    Decay = Atmosphere and Atmosphere.Decay or Color3.fromRGB(0,0,0),
+    Density = Atmosphere and Atmosphere.Density or 0,
+    MoonSize = Sky and Sky.MoonAngularSize or 10,
+    Stars = Sky and Sky.StarCount or 1000
+}
+
+local function RefreshLighting()
+    Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+    Sky = Lighting:FindFirstChildOfClass("Sky")
+end
+
+local presets = {
+    ["Default"] = function()
+        if not Atmosphere or not Sky then return end
+        pcall(function()
+            Atmosphere.Color = OriginalFog.Color
+            Atmosphere.Haze = OriginalFog.Haze
+            Atmosphere.Glare = OriginalFog.Glare
+            Atmosphere.Decay = OriginalFog.Decay
+            Atmosphere.Density = OriginalFog.Density
+            Sky.MoonAngularSize = OriginalFog.MoonSize
+            Sky.StarCount = OriginalFog.Stars
+        end)
+    end,
+    ["Black Fog"] = function()
+        if not Atmosphere or not Sky then return end
+        pcall(function()
+            Atmosphere.Color = Color3.fromRGB(0,0,0) Atmosphere.Haze = 2.46 Atmosphere.Density = 0.76 Atmosphere.Glare = 0 Atmosphere.Decay = Color3.fromRGB(0,0,0) Sky.MoonAngularSize = 10 Sky.StarCount = 0
+        end)
+    end,
+    ["Gray Fog"] = function()
+        if not Atmosphere or not Sky then return end
+        pcall(function()
+            Atmosphere.Color = Color3.fromRGB(128,128,128) Atmosphere.Haze = 2 Atmosphere.Density = 0.55 Atmosphere.Glare = 0 Atmosphere.Decay = Color3.fromRGB(100,100,100) Sky.MoonAngularSize = 10 Sky.StarCount = 0
+        end)
+    end,
+    ["No Fog"] = function()
+        if not Atmosphere or not Sky then return end
+        pcall(function()
+            Atmosphere.Color = Color3.fromRGB(0,0,0)
+            Atmosphere.Glare = 0
+            Atmosphere.Haze = 0
+            Atmosphere.Decay = Color3.fromRGB(0,0,0)
+            Atmosphere.Density = 0
+            Sky.MoonAngularSize = 10
+            Sky.StarCount = 0
+        end)
+    end,
+    ["Custom"] = function()
+        if not Atmosphere or not Sky then return end
+        pcall(function()
+            local r, g, b = FogColor.R, FogColor.G, FogColor.B
+            Atmosphere.Color = FogColor
+            Atmosphere.Haze = 1.7
+            Atmosphere.Density = 0.6
+            Atmosphere.Glare = 0
+            Atmosphere.Decay = Color3.new(r * 0.4, g * 0.4, b * 0.4)
+            Sky.MoonAngularSize = 10
+            Sky.StarCount = 0
+        end)
+    end,
+}
+
+local function ApplyMode()
+    RefreshLighting()
+    if not Atmosphere or not Sky or not FogEnabled then return end
+    if presets[FogMode] then presets[FogMode]() end
+end
+
+local function StartFog()
+    FogEnabled = true
+    RefreshLighting()
+    if not Atmosphere or not Sky then return end
+    ApplyMode()
+    if FogConnection then FogConnection:Disconnect() FogConnection = nil end
+    local lastUpdate = 0
+    FogConnection = RunService.RenderStepped:Connect(function()
+        if not FogEnabled then return end
+        if tick() - lastUpdate >= 6 then
+            lastUpdate = tick()
+            ApplyMode()
+        end
+    end)
+end
+
+local function StopFog()
+    FogEnabled = false
+    if FogConnection then FogConnection:Disconnect() FogConnection = nil end
+    FogMode = "Default"
+    RefreshLighting()
+    if Atmosphere and Sky then presets["Default"]() end
+end
+
+local flashValueLabel = nil
+local flashFill = nil
+local applyingFog = false
+
+local function SetToggleByKey(key, state)
+    local fn = getgenv().Eclipse_ToggleRegistry and getgenv().Eclipse_ToggleRegistry[key]
+    if fn then fn(state, false, true) end
+end
+
+local function TurnOffAll(save)
+    Active = nil
+    getgenv().Fog_Active = nil
+    SetToggleByKey("Toggle_Black_Fog", false)
+    SetToggleByKey("Toggle_Gray_Fog", false)
+    SetToggleByKey("Toggle_No_Fog", false)
+    SetToggleByKey("Toggle_Enable_Fog_Mode", false)
+    StopFog()
+    if save ~= false and DoSave then pcall(DoSave) end
+end
+
+local function SetFogMode(mode, fromToggle)
+    if applyingFog then return end
+    applyingFog = true
+    if Active == mode then
+        TurnOffAll()
+        applyingFog = false
+        return
+    end
+    Active = mode
+    getgenv().Fog_Active = mode
+    SetToggleByKey("Toggle_Black_Fog", mode == "Black")
+    SetToggleByKey("Toggle_Gray_Fog", mode == "Gray")
+    SetToggleByKey("Toggle_No_Fog", mode == "NoFog")
+    SetToggleByKey("Toggle_Enable_Fog_Mode", mode == "Enable")
+
+    if mode == "Black" then FogMode = "Black Fog"
+    elseif mode == "Gray" then FogMode = "Gray Fog"
+    elseif mode == "NoFog" then FogMode = "No Fog"
+    elseif mode == "Enable" then FogMode = "Custom" end
+    StartFog()
+    if DoSave then pcall(DoSave) end
+    applyingFog = false
+end
+
+CreateToggle(contentFog, "Black Fog", Active == "Black", function(state)
+    if state then SetFogMode("Black") else if Active == "Black" then TurnOffAll() end end
+end)
+CreateToggle(contentFog, "Gray Fog", Active == "Gray", function(state)
+    if state then SetFogMode("Gray") else if Active == "Gray" then TurnOffAll() end end
+end)
+CreateToggle(contentFog, "No Fog", Active == "NoFog", function(state)
+    if state then SetFogMode("NoFog") else if Active == "NoFog" then TurnOffAll() end end
+end)
+CreateToggle(contentFog, "Enable Fog Mode", Active == "Enable", function(state)
+    if state then SetFogMode("Enable") else if Active == "Enable" then TurnOffAll() end end
+end)
+
+CreateToggle(contentFog, "Flashlight", FlashEnabled, function(state)
+    FlashEnabled = state
+    getgenv().Fog_FlashEnabled = state
+    UpdateFlashlight(state)
+    if DoSave then pcall(DoSave) end
+end)
 
 local function CreateFogColorPicker(parent, name, defaultColor, onChange, order)
     local h, s, v = defaultColor:ToHSV()
@@ -7876,124 +8016,106 @@ CreateFogColorPicker(contentFog, "Fog Color", FogColor, function(c)
     if DoSave then pcall(DoSave) end
 end, 5)
 
-    local holderFlash = Instance.new("Frame", contentFog)
-    holderFlash.Size = UDim2.new(1,0,0,28)
-    holderFlash.BackgroundTransparency = 1
-    holderFlash.ZIndex = 5
-    holderFlash.LayoutOrder = 6
-    local labelFlash = Instance.new("TextLabel", holderFlash)
-    labelFlash.Size = UDim2.new(1,-50,1,0)
-    labelFlash.BackgroundTransparency = 1
-    labelFlash.Text = "Flashlight"
-    labelFlash.Font = Enum.Font.GothamBold
-    labelFlash.TextSize = 13
-    labelFlash.TextColor3 = Color3.fromRGB(235,235,235)
-    labelFlash.TextXAlignment = Enum.TextXAlignment.Left
-    labelFlash.ZIndex = 5
-    local btnFlash = Instance.new("TextButton", holderFlash)
-    btnFlash.Size = UDim2.new(0,44,0,20)
-    btnFlash.Position = UDim2.new(1,-44,0.5,-10)
-    btnFlash.BackgroundColor3 = Color3.fromRGB(45,45,45)
-    btnFlash.BackgroundTransparency = 0.25
-    btnFlash.Text = ""
-    btnFlash.BorderSizePixel = 0
-    btnFlash.ZIndex = 5
-    Instance.new("UICorner", btnFlash).CornerRadius = UDim.new(1,0)
-    local circleFlash = Instance.new("Frame", btnFlash)
-    circleFlash.Size = UDim2.new(0,16,0,16)
-    circleFlash.Position = UDim2.new(0,2,0.5,-8)
-    circleFlash.BackgroundColor3 = Color3.fromRGB(255,255,255)
-    circleFlash.BorderSizePixel = 0
-    circleFlash.ZIndex = 6
-    Instance.new("UICorner", circleFlash).CornerRadius = UDim.new(1,0)
-    btnFlash.MouseButton1Click:Connect(function()
-        FlashEnabled = not FlashEnabled
-        getgenv().Fog_FlashEnabled = FlashEnabled
-        if FlashEnabled then
-            TweenService:Create(btnFlash,TweenInfo.new(0.15),{BackgroundColor3 = Color3.fromRGB(65,65,65), BackgroundTransparency = 0.15}):Play()
-            TweenService:Create(circleFlash,TweenInfo.new(0.15),{Position = UDim2.new(1,-18,0.5,-8)}):Play()
-        else
-            TweenService:Create(btnFlash,TweenInfo.new(0.15),{BackgroundColor3 = Color3.fromRGB(45,45,45), BackgroundTransparency = 0.25}):Play()
-            TweenService:Create(circleFlash,TweenInfo.new(0.15),{Position = UDim2.new(0,2,0.5,-8)}):Play()
-        end
-        UpdateFlashlight(FlashEnabled)
-        if DoSave then pcall(DoSave) end
-    end)
-
-    do
-        local holder = Instance.new("Frame", contentFog)
-        holder.Name = "FlashlightIntensityHolder"
-        holder.Size = UDim2.new(1, 0, 0, 40)
-        holder.BackgroundTransparency = 1
-        holder.ZIndex = 5
-        holder.LayoutOrder = 7
-        local label = Instance.new("TextLabel", holder)
-        label.Size = UDim2.new(1, -50, 0, 20)
-        label.Position = UDim2.new(0, 0, 0, 5)
-        label.BackgroundTransparency = 1
-        label.Text = "Flashlight Intensity"
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 13
-        label.TextColor3 = Color3.fromRGB(235, 235, 235)
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.ZIndex = 5
-        local valueLabel = Instance.new("TextLabel", holder)
-        valueLabel.Size = UDim2.new(0, 40, 0, 20)
-        valueLabel.Position = UDim2.new(1, -40, 0, 5)
-        valueLabel.BackgroundTransparency = 1
-        valueLabel.Text = string.format("%.2f", Brightness2)
-        valueLabel.Font = Enum.Font.GothamBold
-        valueLabel.TextSize = 13
-        valueLabel.TextColor3 = Color3.fromRGB(235, 235, 235)
-        valueLabel.TextXAlignment = Enum.TextXAlignment.Right
-        valueLabel.ZIndex = 5
-        local bar = Instance.new("TextButton", holder)
-        bar.Size = UDim2.new(1, 0, 0, 5)
-        bar.Position = UDim2.new(0, 0, 0, 28)
-        bar.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
-        bar.BorderSizePixel = 0
-        bar.Text = ""
-        bar.AutoButtonColor = false
-        bar.ZIndex = 5
-        Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 3)
-        local fill = Instance.new("Frame", bar)
-        fill.Size = UDim2.new((Brightness2 - 1) / (10 - 1), 0, 1, 0)
-        fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        fill.BorderSizePixel = 0
-        fill.ZIndex = 6
-        Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 3)
-        local dragging = false
-        local function update(inputX)
-            local scale = math.clamp((inputX - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
-            local value = 1 + (10 - 1) * scale
-            value = math.floor(value * 100 + 0.5) / 100
-            TweenService:Create(fill, TweenInfo.new(0.08), {Size = UDim2.new(scale, 0, 1, 0)}):Play()
-            valueLabel.Text = string.format("%.2f", value)
-            Brightness2 = value
-            getgenv().Fog_Brightness = value
-            if FlashEnabled then UpdateFlashlight(true) end
-            if DoSave then pcall(DoSave) end
-        end
-        bar.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = true update(input.Position.X) end
-        end)
-        UIS.InputChanged:Connect(function(input)
-            if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then update(input.Position.X) end
-        end)
-        UIS.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
-        end)
-    end
-
-    LocalPlayer.CharacterAdded:Connect(function()
-        task.wait(1)
+do
+    local holder = Instance.new("Frame", contentFog)
+    holder.Name = "FlashlightIntensityHolder"
+    holder.Size = UDim2.new(1, 0, 0, 40)
+    holder.BackgroundTransparency = 1
+    holder.ZIndex = 5
+    holder.LayoutOrder = 7
+    local label = Instance.new("TextLabel", holder)
+    label.Size = UDim2.new(1, -50, 0, 20)
+    label.Position = UDim2.new(0, 0, 0, 5)
+    label.BackgroundTransparency = 1
+    label.Text = "Flashlight Intensity"
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 13
+    label.TextColor3 = Color3.fromRGB(235, 235, 235)
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.ZIndex = 5
+    local valueLabel = Instance.new("TextLabel", holder)
+    flashValueLabel = valueLabel
+    valueLabel.Size = UDim2.new(0, 40, 0, 20)
+    valueLabel.Position = UDim2.new(1, -40, 0, 5)
+    valueLabel.BackgroundTransparency = 1
+    valueLabel.Text = string.format("%.2f", Brightness2)
+    valueLabel.Font = Enum.Font.GothamBold
+    valueLabel.TextSize = 13
+    valueLabel.TextColor3 = Color3.fromRGB(235, 235, 235)
+    valueLabel.TextXAlignment = Enum.TextXAlignment.Right
+    valueLabel.ZIndex = 5
+    local bar = Instance.new("TextButton", holder)
+    bar.Size = UDim2.new(1, 0, 0, 5)
+    bar.Position = UDim2.new(0, 0, 0, 28)
+    bar.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
+    bar.BorderSizePixel = 0
+    bar.Text = ""
+    bar.AutoButtonColor = false
+    bar.ZIndex = 5
+    Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 3)
+    local fill = Instance.new("Frame", bar)
+    flashFill = fill
+    fill.Size = UDim2.new((Brightness2 - 1) / (10 - 1), 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    fill.BorderSizePixel = 0
+    fill.ZIndex = 6
+    Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 3)
+    local dragging = false
+    local function update(inputX)
+        local scale = math.clamp((inputX - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+        local value = 1 + (10 - 1) * scale
+        value = math.floor(value * 100 + 0.5) / 100
+        TweenService:Create(fill, TweenInfo.new(0.08), {Size = UDim2.new(scale, 0, 1, 0)}):Play()
+        valueLabel.Text = string.format("%.2f", value)
+        Brightness2 = value
+        getgenv().Fog_Brightness = value
         if FlashEnabled then UpdateFlashlight(true) end
+        if DoSave then pcall(DoSave) end
+    end
+    bar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = true update(input.Position.X) end
     end)
+    UIS.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then update(input.Position.X) end
+    end)
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+    end)
+end
 
-    task.spawn(function()
-        task.wait(0.5)
-        pcall(ApplyFogState)
-    end)
+local function ApplyFogState()
+    Active = getgenv().Fog_Active
+    FlashEnabled = getgenv().Fog_FlashEnabled
+    Brightness2 = getgenv().Fog_Brightness
+    FogColor = getgenv().Fog_Color
+
+    SetToggleByKey("Toggle_Black_Fog", Active == "Black")
+    SetToggleByKey("Toggle_Gray_Fog", Active == "Gray")
+    SetToggleByKey("Toggle_No_Fog", Active == "NoFog")
+    SetToggleByKey("Toggle_Enable_Fog_Mode", Active == "Enable")
+    SetToggleByKey("Toggle_Flashlight", FlashEnabled)
+
+    if Active == "Black" then FogMode = "Black Fog" StartFog()
+    elseif Active == "Gray" then FogMode = "Gray Fog" StartFog()
+    elseif Active == "NoFog" then FogMode = "No Fog" StartFog()
+    elseif Active == "Enable" then FogMode = "Custom" StartFog()
+    else StopFog() end
+
+    UpdateFlashlight(FlashEnabled)
+    if flashValueLabel then flashValueLabel.Text = string.format("%.2f", Brightness2) end
+    if flashFill then flashFill.Size = UDim2.new((Brightness2 - 1) / 9, 0, 1, 0) end
+end
+getgenv().Eclipse_ApplyFog = ApplyFogState
+
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(1)
+    if FlashEnabled then UpdateFlashlight(true) end
+end)
+
+task.spawn(function()
+    task.wait(0.5)
+    pcall(ApplyFogState)
+end)
 end
 
 do
@@ -13603,6 +13725,231 @@ end)
     end
 
     CreateAnimatedButton(contentStats, "Inifine Yield")
+
+    local TweenService = game:GetService("TweenService")
+    local BUG_WEBHOOK_URL = "https://discord.com/api/webhooks/1577130898430632007/NQuPU56er97skxEKd8JPtXiRXsXJB-iwinNpMGrAwHtmpl2i9-TtJmbpmlXCtOtdJDkt"
+
+    local boxBug, contentBug = CreateGroupbox(container, "Report Bug")
+
+    local bugHolder = Instance.new("Frame", contentBug)
+    bugHolder.Size = UDim2.new(1, 0, 0, 235)
+    bugHolder.BackgroundTransparency = 1
+    bugHolder.ClipsDescendants = false
+
+    local bugBox = Instance.new("Frame", bugHolder)
+    bugBox.Size = UDim2.new(1, 0, 0, 225)
+    bugBox.BackgroundColor3 = Color3.fromRGB(14, 14, 14)
+    bugBox.ClipsDescendants = false
+    Instance.new("UICorner", bugBox).CornerRadius = UDim.new(0, 8)
+
+    local bugTop = Instance.new("Frame", bugBox)
+    bugTop.Size = UDim2.new(1, -20, 0, 24)
+    bugTop.Position = UDim2.new(0, 10, 0, 12)
+    bugTop.BackgroundTransparency = 1
+
+    local warningIcon = Instance.new("ImageLabel", bugTop)
+    warningIcon.Size = UDim2.new(0, 20, 0, 20)
+    warningIcon.Position = UDim2.new(0, 0, 0, 2)
+    warningIcon.BackgroundTransparency = 1
+    warningIcon.Image = "rbxassetid://18576886056"
+    warningIcon.ScaleType = Enum.ScaleType.Fit
+
+    local bugTitle = Instance.new("TextLabel", bugTop)
+    bugTitle.Size = UDim2.new(1, -52, 0, 24)
+    bugTitle.Position = UDim2.new(0, 26, 0, 0)
+    bugTitle.BackgroundTransparency = 1
+    bugTitle.Text = "Report Bug"
+    bugTitle.Font = CurrentFont
+    bugTitle.TextSize = 14
+    bugTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    bugTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+    local bugIcon = Instance.new("ImageLabel", bugTop)
+    bugIcon.Size = UDim2.new(0, 22, 0, 22)
+    bugIcon.Position = UDim2.new(1, -22, 0, 1)
+    bugIcon.BackgroundTransparency = 1
+    bugIcon.Image = "rbxassetid://7562374548"
+    bugIcon.ScaleType = Enum.ScaleType.Fit
+
+    local bugDesc = Instance.new("TextLabel", bugBox)
+    bugDesc.Size = UDim2.new(1, -20, 0, 34)
+    bugDesc.Position = UDim2.new(0, 10, 0, 40)
+    bugDesc.BackgroundTransparency = 1
+    bugDesc.Text = "Encontrou algum erro, bug ou problema no script? Envie sua mensagem para nos ajudar a melhorar!"
+    bugDesc.Font = CurrentFont
+    bugDesc.TextSize = 11
+    bugDesc.TextColor3 = Color3.fromRGB(170, 170, 170)
+    bugDesc.TextXAlignment = Enum.TextXAlignment.Left
+    bugDesc.TextYAlignment = Enum.TextYAlignment.Top
+    bugDesc.TextWrapped = true
+
+    local bugInput = Instance.new("TextBox", bugBox)
+    bugInput.Size = UDim2.new(1, -20, 0, 90)
+    bugInput.Position = UDim2.new(0, 10, 0, 78)
+    bugInput.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    bugInput.PlaceholderText = "Descreva o bug..."
+    bugInput.Text = ""
+    bugInput.Font = CurrentFont
+    bugInput.TextSize = 12
+    bugInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+    bugInput.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+    bugInput.TextXAlignment = Enum.TextXAlignment.Left
+    bugInput.TextYAlignment = Enum.TextYAlignment.Top
+    bugInput.TextWrapped = true
+    bugInput.MultiLine = true
+    bugInput.ClearTextOnFocus = false
+    bugInput.ZIndex = 1
+    Instance.new("UICorner", bugInput).CornerRadius = UDim.new(0, 6)
+
+    local bugPad = Instance.new("UIPadding", bugInput)
+    bugPad.PaddingLeft = UDim.new(0, 10)
+    bugPad.PaddingRight = UDim.new(0, 10)
+    bugPad.PaddingTop = UDim.new(0, 10)
+    bugPad.PaddingBottom = UDim.new(0, 8)
+
+    local btnRow = Instance.new("Frame", bugBox)
+    btnRow.Size = UDim2.new(1, -20, 0, 36)
+    btnRow.Position = UDim2.new(0, 10, 0, 178)
+    btnRow.BackgroundTransparency = 1
+    btnRow.ZIndex = 10
+
+    local btnLayout = Instance.new("UIListLayout", btnRow)
+    btnLayout.FillDirection = Enum.FillDirection.Horizontal
+    btnLayout.Padding = UDim.new(0, 8)
+
+    local function AddClickAnim(btn, icon, txt)
+        local defaultBg = Color3.fromRGB(28, 28, 28)
+        local defaultFg = Color3.fromRGB(255, 255, 255)
+        local pressInfo = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        local backInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+        btn.MouseButton1Down:Connect(function()
+            TweenService:Create(btn, pressInfo, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) }):Play()
+            TweenService:Create(icon, pressInfo, { ImageColor3 = Color3.fromRGB(0, 0, 0) }):Play()
+            TweenService:Create(txt, pressInfo, { TextColor3 = Color3.fromRGB(0, 0, 0) }):Play()
+        end)
+
+        local function voltar()
+            TweenService:Create(btn, backInfo, { BackgroundColor3 = defaultBg }):Play()
+            TweenService:Create(icon, backInfo, { ImageColor3 = defaultFg }):Play()
+            TweenService:Create(txt, backInfo, { TextColor3 = defaultFg }):Play()
+        end
+        btn.MouseButton1Up:Connect(voltar)
+        btn.MouseLeave:Connect(voltar)
+    end
+
+    local limparBtn = Instance.new("TextButton", btnRow)
+    limparBtn.Size = UDim2.new(0.5, -4, 1, 0)
+    limparBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    limparBtn.Text = ""
+    limparBtn.AutoButtonColor = false
+    limparBtn.ZIndex = 11
+    Instance.new("UICorner", limparBtn).CornerRadius = UDim.new(0, 6)
+
+    local limparText = Instance.new("TextLabel", limparBtn)
+    limparText.Size = UDim2.new(1, -38, 1, 0)
+    limparText.Position = UDim2.new(0, 10, 0, 0)
+    limparText.BackgroundTransparency = 1
+    limparText.Text = "Limpar"
+    limparText.Font = CurrentFont
+    limparText.TextSize = 12
+    limparText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    limparText.TextXAlignment = Enum.TextXAlignment.Left
+    limparText.ZIndex = 12
+
+    local limparIcon = Instance.new("ImageLabel", limparBtn)
+    limparIcon.Size = UDim2.new(0, 18, 0, 18)
+    limparIcon.Position = UDim2.new(1, -28, 0.5, -9)
+    limparIcon.BackgroundTransparency = 1
+    limparIcon.Image = "rbxassetid://11768945414"
+    limparIcon.ScaleType = Enum.ScaleType.Fit
+    limparIcon.ImageColor3 = Color3.fromRGB(255, 255, 255)
+    limparIcon.ZIndex = 12
+
+    AddClickAnim(limparBtn, limparIcon, limparText)
+
+    local enviarBtn = Instance.new("TextButton", btnRow)
+    enviarBtn.Size = UDim2.new(0.5, -4, 1, 0)
+    enviarBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    enviarBtn.Text = ""
+    enviarBtn.AutoButtonColor = false
+    enviarBtn.ZIndex = 11
+    Instance.new("UICorner", enviarBtn).CornerRadius = UDim.new(0, 6)
+
+    local enviarText = Instance.new("TextLabel", enviarBtn)
+    enviarText.Size = UDim2.new(1, -38, 1, 0)
+    enviarText.Position = UDim2.new(0, 10, 0, 0)
+    enviarText.BackgroundTransparency = 1
+    enviarText.Text = "Enviar"
+    enviarText.Font = CurrentFont
+    enviarText.TextSize = 12
+    enviarText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    enviarText.TextXAlignment = Enum.TextXAlignment.Left
+    enviarText.ZIndex = 12
+
+    local enviarIcon = Instance.new("ImageLabel", enviarBtn)
+    enviarIcon.Size = UDim2.new(0, 18, 0, 18)
+    enviarIcon.Position = UDim2.new(1, -28, 0.5, -9)
+    enviarIcon.BackgroundTransparency = 1
+    enviarIcon.Image = "rbxassetid://109143352055085"
+    enviarIcon.ScaleType = Enum.ScaleType.Fit
+    enviarIcon.ImageColor3 = Color3.fromRGB(255, 255, 255)
+    enviarIcon.ZIndex = 12
+
+    AddClickAnim(enviarBtn, enviarIcon, enviarText)
+
+    local bottomSpacer = Instance.new("Frame", container)
+    bottomSpacer.Size = UDim2.new(1, 0, 0, 25)
+    bottomSpacer.BackgroundTransparency = 1
+
+    bugInput:GetPropertyChangedSignal("TextBounds"):Connect(function()
+        local h = math.clamp(bugInput.TextBounds.Y + 16, 90, 150)
+        bugInput.Size = UDim2.new(1, -20, 0, h)
+        btnRow.Position = UDim2.new(0, 10, 0, bugInput.Position.Y.Offset + h + 10)
+        bugBox.Size = UDim2.new(1, 0, 0, bugInput.Position.Y.Offset + h + 10 + 36 + 12)
+        bugHolder.Size = UDim2.new(1, 0, 0, bugBox.Size.Y.Offset + 10)
+    end)
+
+    limparBtn.MouseButton1Click:Connect(function()
+        bugInput.Text = ""
+        bugInput:ReleaseFocus()
+        task.wait(0.05)
+        bugInput.Text = ""
+    end)
+
+    local bugSending = false
+    enviarBtn.MouseButton1Click:Connect(function()
+        if bugSending then return end
+        if bugInput.Text == "" then return end
+        bugSending = true
+        local bugText = bugInput.Text
+        task.spawn(function()
+            local data = {
+                username = "Mr. Robot",
+                embeds = {{
+                    title = "Bug Reported",
+                    color = 0,
+                    fields = {
+                        { name = "Player", value = Player.Name .. " (" .. Player.DisplayName .. ")", inline = true },
+                        { name = "ID", value = tostring(Player.UserId), inline = true },
+                        { name = "Bug", value = bugText, inline = false },
+                        { name = "Data", value = os.date("%d/%m/%Y %H:%M:%S"), inline = true },
+                    }
+                }}
+            }
+            local json = HttpService:JSONEncode(data)
+            local req = (syn and syn.request) or http_request or request
+            local ok = false
+            if req then
+                local res = req({ Url = BUG_WEBHOOK_URL, Method = "POST", Headers = { ["Content-Type"] = "application/json" }, Body = json })
+                ok = res and (res.StatusCode == 200 or res.StatusCode == 204)
+            else
+                ok = pcall(function() HttpService:PostAsync(BUG_WEBHOOK_URL, json, Enum.HttpContentType.ApplicationJson) end)
+            end
+            bugSending = false
+            if ok then bugInput.Text = "" end
+        end)
+    end)
 end
 
 local Players = game:GetService("Players")
@@ -13737,7 +14084,7 @@ local Translation = {
 		ShowPing = "Show Ping",
 		ShowCPU = "Show CPU",
 		TextBoxLabel = "TextBox",
-		ThanksFooter = "FTF Eclipse V3.5 Mobile | Thank you for using FTF Eclipse.",
+		ThanksFooter = "FTF Eclipse V3.4 Mobile | Thank you for using FTF Eclipse.",
 		SaveSystem = "Save System",
 		Config = "Config",
 		ConfigName = "Config name",
@@ -13973,7 +14320,7 @@ local Translation = {
 		ShowPing = "Mostrar Ping",
 		ShowCPU = "Mostrar CPU",
 		TextBoxLabel = "Caixa de Texto",
-		ThanksFooter = "FTF Eclipse V3.5 Mobile | Obrigado por usar FTF Eclipse.",
+		ThanksFooter = "FTF Eclipse V3.4 Mobile | Obrigado por usar FTF Eclipse.",
 		SaveSystem = "Sistema de Save",
 		Config = "Config",
 		ConfigName = "Nome da config",
@@ -14243,8 +14590,8 @@ local TextToKey = {
 	["Show Ping"] = "ShowPing", ["Mostrar Ping"] = "ShowPing",
 	["Show CPU"] = "ShowCPU", ["Mostrar CPU"] = "ShowCPU",
 	["TextBox"] = "TextBoxLabel", ["Caixa de Texto"] = "TextBoxLabel",
-	["FTF Eclipse V3.5 Mobile | Thank you for using FTF Eclipse."] = "ThanksFooter",
-	["FTF Eclipse V3.5 Mobile | Obrigado por usar FTF Eclipse."] = "ThanksFooter",
+	["FTF Eclipse V3.4 Mobile | Thank you for using FTF Eclipse."] = "ThanksFooter",
+	["FTF Eclipse V3.4 Mobile | Obrigado por usar FTF Eclipse."] = "ThanksFooter",
 	["Save System"] = "SaveSystem",
 	["Save / Load"] = "SaveSystem",
 	["Config"] = "Config",
@@ -14584,22 +14931,6 @@ do
 			elseif typeof(v) == "thread" then task.cancel(v) end
 		end
 	end
-
-	local ID_CREDITS = "rbxassetid://130521044774541"
-	local ID_OWNER = "rbxassetid://11322089611"
-	local ID_COOWNER = "rbxassetid://13206177850"
-	local ID_ADMIN = "rbxassetid://11322093465"
-	local ID_TESTERS = "rbxassetid://105021642617664"
-	local ID_TESTERS_LINE = "rbxassetid://81489458260315"
-	local ID_SERVERINFO = "rbxassetid://15567974330"
-	local ID_PLAYERINFO = "rbxassetid://13289762774"
-	local ID_FPS = "rbxassetid://111974731916821"
-	local ID_PING = "rbxassetid://130949219774215"
-	local ID_EXECUTOR = "rbxassetid://137649072568517"
-	local ID_REGION = "rbxassetid://124853612702417"
-	local ID_PLAYERS = "rbxassetid://117259180607823"
-	local ID_MAXPLAYERS = "rbxassetid://13289762774"
-
 	E.frame = Instance.new("Frame")
 	E.frame.Name = "InfoFrame"
 	E.frame.Size = UDim2.new(0, 300, 0, 340)
@@ -14631,35 +14962,10 @@ do
 	E.scroll.ScrollBarThickness = 4
 	E.scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	E.scroll.ScrollBarImageTransparency = 1
-	Instance.new("UIListLayout", E.scroll).Padding = UDim.new(0, 12)
-
-	local orderCount = {}
-	local function ProximaOrdem(parent)
-		orderCount[parent] = (orderCount[parent] or 0) + 1
-		return orderCount[parent]
-	end
-
-	function MakeLabel(p, t, b, key, iconID)
-		local holder = Instance.new("Frame", p)
-		holder.Name = "InfoLine"
-		holder.Size = UDim2.new(1, 0, 0, 18)
-		holder.BackgroundTransparency = 1
-		holder.LayoutOrder = ProximaOrdem(p)
-		local x = 0
-		if iconID then
-			local ic = Instance.new("ImageLabel", holder)
-			ic.Name = "IconImg"
-			ic.Size = UDim2.new(0, 16, 0, 16)
-			ic.Position = UDim2.new(0, 0, 0, 1)
-			ic.BackgroundTransparency = 1
-			ic.Image = iconID
-			ic.ScaleType = Enum.ScaleType.Fit
-			ic.ImageTransparency = 1
-			x = 22
-		end
-		local l = Instance.new("TextLabel", holder)
-		l.Size = UDim2.new(1, -x, 1, 0)
-		l.Position = UDim2.new(0, x, 0, 0)
+	Instance.new("UIListLayout", E.scroll).Padding = UDim.new(0, 8)
+	function MakeLabel(p, t, b, key)
+		local l = Instance.new("TextLabel", p)
+		l.Size = UDim2.new(1, 0, 0, 18)
 		l.BackgroundTransparency = 1
 		l.Text = t
 		l.Font = b and Enum.Font.GothamBold or Enum.Font.Gotham
@@ -14670,100 +14976,22 @@ do
 		if key then AddTranslatable(l, key) end
 		return l
 	end
-
 	local g = {}
 	g.cb, g.cc = CreateGroupbox(E.scroll, "Credits")
 	g.tb, g.tc = CreateGroupbox(E.scroll, "Testers")
-	g.pb, g.pc = CreateGroupbox(E.scroll, "Player Info")
-	g.sb, g.sc = CreateGroupbox(E.scroll, "Server Info")
-
-	local starCredits = Instance.new("ImageLabel", g.cb)
-	starCredits.Name = "StarCredits"
-	starCredits.Size = UDim2.new(0, 18, 0, 18)
-	starCredits.Position = UDim2.new(0, 8, 0, 8)
-	starCredits.BackgroundTransparency = 1
-	starCredits.Image = ID_CREDITS
-	starCredits.ScaleType = Enum.ScaleType.Fit
-	starCredits.ImageTransparency = 1
-	starCredits.ZIndex = 50
-	starCredits.BorderSizePixel = 0
-
-	for _, o in pairs(g.cb:GetDescendants()) do
-		if o:IsA("TextLabel") and o.Text == "Credits" then
-			o.Position = UDim2.new(0, 34, o.Position.Y.Scale, o.Position.Y.Offset)
-			o.Size = UDim2.new(1, -42, o.Size.Y.Scale, o.Size.Y.Offset)
-			break
-		end
-	end
-
-	local iconTesters = Instance.new("ImageLabel", g.tb)
-	iconTesters.Name = "IconTesters"
-	iconTesters.Size = UDim2.new(0, 18, 0, 18)
-	iconTesters.Position = UDim2.new(0, 8, 0, 8)
-	iconTesters.BackgroundTransparency = 1
-	iconTesters.Image = ID_TESTERS
-	iconTesters.ScaleType = Enum.ScaleType.Fit
-	iconTesters.ImageTransparency = 1
-	iconTesters.ZIndex = 50
-	iconTesters.BorderSizePixel = 0
-
-	for _, o in pairs(g.tb:GetDescendants()) do
-		if o:IsA("TextLabel") and o.Text == "Testers" then
-			o.Position = UDim2.new(0, 34, o.Position.Y.Scale, o.Position.Y.Offset)
-			o.Size = UDim2.new(1, -42, o.Size.Y.Scale, o.Size.Y.Offset)
-			break
-		end
-	end
-
-	local iconPlayer = Instance.new("ImageLabel", g.pb)
-	iconPlayer.Name = "IconPlayer"
-	iconPlayer.Size = UDim2.new(0, 18, 0, 18)
-	iconPlayer.Position = UDim2.new(0, 8, 0, 8)
-	iconPlayer.BackgroundTransparency = 1
-	iconPlayer.Image = ID_PLAYERINFO
-	iconPlayer.ScaleType = Enum.ScaleType.Fit
-	iconPlayer.ImageTransparency = 1
-	iconPlayer.ZIndex = 50
-	iconPlayer.BorderSizePixel = 0
-
-	for _, o in pairs(g.pb:GetDescendants()) do
-		if o:IsA("TextLabel") and o.Text == "Player Info" then
-			o.Position = UDim2.new(0, 34, o.Position.Y.Scale, o.Position.Y.Offset)
-			o.Size = UDim2.new(1, -42, o.Size.Y.Scale, o.Size.Y.Offset)
-			break
-		end
-	end
-
-	local iconServer = Instance.new("ImageLabel", g.sb)
-	iconServer.Name = "IconServer"
-	iconServer.Size = UDim2.new(0, 18, 0, 18)
-	iconServer.Position = UDim2.new(0, 8, 0, 8)
-	iconServer.BackgroundTransparency = 1
-	iconServer.Image = ID_SERVERINFO
-	iconServer.ScaleType = Enum.ScaleType.Fit
-	iconServer.ImageTransparency = 1
-	iconServer.ZIndex = 50
-	iconServer.BorderSizePixel = 0
-
-	for _, o in pairs(g.sb:GetDescendants()) do
-		if o:IsA("TextLabel") and o.Text == "Server Info" then
-			o.Position = UDim2.new(0, 34, o.Position.Y.Scale, o.Position.Y.Offset)
-			o.Size = UDim2.new(1, -42, o.Size.Y.Scale, o.Size.Y.Offset)
-			break
-		end
-	end
-
+	g.pb, g.pc = CreateGroupbox(E.scroll, "PlayerInfo")
+	g.sb, g.sc = CreateGroupbox(E.scroll, "ServerInfo")
 	MakeLabel(g.cc, "Eclipse the Creator", true)
-	MakeLabel(g.cc, "Owner: @kayquet", false, nil, ID_OWNER)
-	MakeLabel(g.cc, "Co-owner: @gustavo_bawnana & @x67j", false, nil, ID_COOWNER)
-	MakeLabel(g.cc, "Administrator: @skztv157", false, nil, ID_ADMIN)
-	MakeLabel(g.tc, "Testers: Luan, Vitor & Mz", false, nil, ID_TESTERS_LINE)
-	E.fps = MakeLabel(g.pc, "FPS: 60", true, nil, ID_FPS)
-	E.ping = MakeLabel(g.pc, "Ping: 0 ms", true, nil, ID_PING)
-	MakeLabel(g.pc, "Executor: " .. (identifyexecutor and identifyexecutor() or "Unknown"), true, nil, ID_EXECUTOR)
-	MakeLabel(g.sc, "Region: BR", true, "Region", ID_REGION)
-	MakeLabel(g.sc, "Players: " .. #Players:GetPlayers(), true, nil, ID_PLAYERS)
-	MakeLabel(g.sc, "Max Players: " .. Players.MaxPlayers, true, nil, ID_MAXPLAYERS)
+	MakeLabel(g.cc, "Owner: @kayquet", false)
+	MakeLabel(g.cc, "Co-owner: @gustavo_bawnana & @x67j", false)
+	MakeLabel(g.cc, "Administrator: @skztv157", false)
+	MakeLabel(g.tc, "Testers: Luan, Vitor & Mz", false)
+	E.fps = MakeLabel(g.pc, "FPS: 60", true)
+	E.ping = MakeLabel(g.pc, "Ping: 0 ms", true)
+	MakeLabel(g.pc, "Executor: " .. (identifyexecutor and identifyexecutor() or "Unknown"), true)
+	MakeLabel(g.sc, "Region: BR", true, "Region")
+	MakeLabel(g.sc, "Players: " .. #Players:GetPlayers(), true)
+	MakeLabel(g.sc, "Max Players: " .. Players.MaxPlayers, true)
 	E.thanks = Instance.new("TextLabel", E.frame)
 	E.thanks.Size = UDim2.new(1, -40, 0, 40)
 	E.thanks.Position = UDim2.new(0, 20, 1, -75)
@@ -14782,7 +15010,7 @@ do
 	E.closeBtn.Font = Enum.Font.GothamBold
 	E.closeBtn.TextSize = 13
 	E.closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	E.closeBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	E.closeBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
 	E.closeBtn.BackgroundTransparency = 1
 	E.closeBtn.TextTransparency = 1
 	E.closeBtn.AutoButtonColor = false
@@ -14791,13 +15019,6 @@ do
 	stroke.Color = Color3.fromRGB(0, 0, 0)
 	stroke.Thickness = 1.5
 	stroke.Transparency = 0.2
-	local gradClose = Instance.new("UIGradient", E.closeBtn)
-	gradClose.Name = "CloseGradient"
-	gradClose.Rotation = 90
-	gradClose.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 60, 60)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(25, 25, 25))
-	})
 	AddTranslatable(E.closeBtn, "Close")
 	E.conns = {}
 	function E.Start()
@@ -14833,29 +15054,15 @@ do
 		E.frame.Visible = true
 		E.Start()
 		local t = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-		TweenService:Create(E.frame, t, {BackgroundTransparency = 0}):Play()
+		TweenService:Create(E.frame, t, {BackgroundTransparency = 0.1}):Play()
 		TweenService:Create(E.stroke, t, {Transparency = 0.2}):Play()
 		TweenService:Create(E.title, t, {TextTransparency = 0}):Play()
 		TweenService:Create(E.scroll, t, {ScrollBarImageTransparency = 0}):Play()
 		TweenService:Create(E.closeBtn, t, {BackgroundTransparency = 0, TextTransparency = 0}):Play()
 		TweenService:Create(E.thanks, t, {TextTransparency = 0}):Play()
-		if starCredits then
-			TweenService:Create(starCredits, t, {ImageTransparency = 0}):Play()
-		end
-		if iconTesters then
-			TweenService:Create(iconTesters, t, {ImageTransparency = 0}):Play()
-		end
-		if iconPlayer then
-			TweenService:Create(iconPlayer, t, {ImageTransparency = 0}):Play()
-		end
-		if iconServer then
-			TweenService:Create(iconServer, t, {ImageTransparency = 0}):Play()
-		end
 		for _, o in pairs(E.scroll:GetDescendants()) do
 			if o:IsA("TextLabel") then
 				TweenService:Create(o, t, {TextTransparency = 0}):Play()
-			elseif o:IsA("ImageLabel") and o.Name == "IconImg" then
-				TweenService:Create(o, t, {ImageTransparency = 0}):Play()
 			end
 		end
 	end
@@ -14868,23 +15075,9 @@ do
 		TweenService:Create(E.scroll, t, {ScrollBarImageTransparency = 1}):Play()
 		TweenService:Create(E.closeBtn, t, {BackgroundTransparency = 1, TextTransparency = 1}):Play()
 		TweenService:Create(E.thanks, t, {TextTransparency = 1}):Play()
-		if starCredits then
-			TweenService:Create(starCredits, t, {ImageTransparency = 1}):Play()
-		end
-		if iconTesters then
-			TweenService:Create(iconTesters, t, {ImageTransparency = 1}):Play()
-		end
-		if iconPlayer then
-			TweenService:Create(iconPlayer, t, {ImageTransparency = 1}):Play()
-		end
-		if iconServer then
-			TweenService:Create(iconServer, t, {ImageTransparency = 1}):Play()
-		end
 		for _, o in pairs(E.scroll:GetDescendants()) do
 			if o:IsA("TextLabel") then
 				TweenService:Create(o, t, {TextTransparency = 1}):Play()
-			elseif o:IsA("ImageLabel") and o.Name == "IconImg" then
-				TweenService:Create(o, t, {ImageTransparency = 1}):Play()
 			end
 		end
 		task.wait(0.25)
@@ -14893,20 +15086,18 @@ do
 	infoBtn.MouseButton1Click:Connect(E.Open)
 	E.closeBtn.MouseButton1Click:Connect(E.Close)
 	E.closeBtn.MouseEnter:Connect(function()
-		TweenService:Create(gradClose, TweenInfo.new(0.2), {Offset = Vector2.new(0, 0.1)}):Play()
+		TweenService:Create(E.closeBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(45, 45, 45)}):Play()
 	end)
 	E.closeBtn.MouseLeave:Connect(function()
-		TweenService:Create(gradClose, TweenInfo.new(0.2), {Offset = Vector2.new(0, 0)}):Play()
+		TweenService:Create(E.closeBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(35, 35, 35)}):Play()
 	end)
 end
 
 do
 	TweenService = game:GetService("TweenService")
-	local RunService = game:GetService("RunService")
 	getgenv().EclipseExit = getgenv().EclipseExit or {}
 	local C = getgenv().EclipseExit
 	if C.frame then C.frame:Destroy() end
-	if C.rgbConn then C.rgbConn:Disconnect() end
 
 	local function GetExitTexts()
 		if currentLanguage == "PT" then
@@ -14922,50 +15113,25 @@ do
 	C.frame.Size = UDim2.new(0, 340, 0, 170)
 	C.frame.Position = UDim2.new(0.5, 0, 0.5, 0)
 	C.frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	C.frame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+	C.frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 	C.frame.BackgroundTransparency = 0
 	C.frame.Visible = false
 	C.frame.ZIndex = 10
 	C.frame.Parent = gui
-	Instance.new("UICorner", C.frame).CornerRadius = UDim.new(0, 12)
+	Instance.new("UICorner", C.frame).CornerRadius = UDim.new(0, 8)
 	C.stroke = Instance.new("UIStroke", C.frame)
 	C.stroke.Color = Color3.fromRGB(0, 0, 0)
 	C.stroke.Thickness = 0
 	C.stroke.Transparency = 1
-
-	C.rgbStroke = Instance.new("UIStroke", C.frame)
-	C.rgbStroke.Thickness = 3
-	C.rgbStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	C.rgbStroke.Transparency = 0
-	C.rgbStroke.Color = Color3.fromRGB(255, 255, 255)
-	C.rgbGradient = Instance.new("UIGradient", C.rgbStroke)
-	C.rgbGradient.Color = ColorSequence.new{
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 0, 0)),
-		ColorSequenceKeypoint.new(0.35, Color3.fromRGB(80, 0, 0)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 30, 30)),
-		ColorSequenceKeypoint.new(0.65, Color3.fromRGB(255, 150, 150)),
-		ColorSequenceKeypoint.new(0.8, Color3.fromRGB(120, 0, 0)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 0, 0)),
-	}
-	C.rgbGradient.Rotation = 0
-	C.rgbConn = RunService.Heartbeat:Connect(function(dt)
-		if C.frame and C.frame.Visible then
-			C.rgbGradient.Rotation = C.rgbGradient.Rotation + dt * 30
-			if C.rgbGradient.Rotation >= 360 then C.rgbGradient.Rotation = 0 end
-		end
-	end)
+	C.redLine = Instance.new("Frame", C.frame)
+	C.redLine.Size = UDim2.new(1, 0, 0, 2)
+	C.redLine.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+	C.redLine.BackgroundTransparency = 0
+	C.redLine.BorderSizePixel = 0
+	C.redLine.ZIndex = 11
+	Instance.new("UICorner", C.redLine).CornerRadius = UDim.new(0, 8)
 
 	local t1, t2, t3, t4 = GetExitTexts()
-
-	local function BordaPretaGordinha(label)
-		label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-		label.TextStrokeTransparency = 0.5
-	end
-
-	local function BordaBotao(label)
-		label.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
-		label.TextStrokeTransparency = 0
-	end
 
 	C.title = Instance.new("TextLabel", C.frame)
 	C.title.Size = UDim2.new(1, 0, 0, 50)
@@ -14973,11 +15139,10 @@ do
 	C.title.BackgroundTransparency = 1
 	C.title.Text = t1
 	C.title.Font = Enum.Font.GothamBold
-	C.title.TextSize = 19
+	C.title.TextSize = 18
 	C.title.TextColor3 = Color3.fromRGB(255, 255, 255)
 	C.title.TextTransparency = 1
 	C.title.ZIndex = 11
-	BordaPretaGordinha(C.title)
 
 	C.text = Instance.new("TextLabel", C.frame)
 	C.text.Size = UDim2.new(1, -40, 0, 50)
@@ -14987,74 +15152,42 @@ do
 	C.text.TextWrapped = true
 	C.text.Font = Enum.Font.Gotham
 	C.text.TextSize = 13
-	C.text.TextColor3 = Color3.fromRGB(220, 220, 220)
+	C.text.TextColor3 = Color3.fromRGB(180, 180, 180)
 	C.text.TextTransparency = 1
 	C.text.ZIndex = 11
-	BordaPretaGordinha(C.text)
 
-	C.cancelBtnBG = Instance.new("Frame", C.frame)
-	C.cancelBtnBG.Size = UDim2.new(0, 120, 0, 38)
-	C.cancelBtnBG.Position = UDim2.new(0, 35, 1, -52)
-	C.cancelBtnBG.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	C.cancelBtnBG.BackgroundTransparency = 1
-	C.cancelBtnBG.ZIndex = 11
-	C.cancelBtnBG.BorderSizePixel = 0
-	Instance.new("UICorner", C.cancelBtnBG).CornerRadius = UDim.new(0, 8)
-
-	C.cancelBtnGradient = Instance.new("UIGradient", C.cancelBtnBG)
-	C.cancelBtnGradient.Color = ColorSequence.new{
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(230, 230, 230)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(140, 140, 140)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0)),
-	}
-	C.cancelBtnGradient.Rotation = 90
-
-	C.cancelBtn = Instance.new("TextButton", C.cancelBtnBG)
-	C.cancelBtn.Size = UDim2.new(1, 0, 1, 0)
-	C.cancelBtn.Position = UDim2.new(0, 0, 0, 0)
+	C.cancelBtn = Instance.new("TextButton", C.frame)
+	C.cancelBtn.Size = UDim2.new(0, 120, 0, 35)
+	C.cancelBtn.Position = UDim2.new(0, 35, 1, -50)
 	C.cancelBtn.Text = t3
 	C.cancelBtn.Font = Enum.Font.GothamBold
-	C.cancelBtn.TextSize = 15
-	C.cancelBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+	C.cancelBtn.TextSize = 14
+	C.cancelBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+	C.cancelBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
 	C.cancelBtn.BackgroundTransparency = 1
 	C.cancelBtn.TextTransparency = 1
-	C.cancelBtn.ZIndex = 12
-	C.cancelBtn.AutoButtonColor = false
-	BordaBotao(C.cancelBtn)
-	local cancelScale = Instance.new("UIScale", C.cancelBtnBG)
-	cancelScale.Scale = 1
+	C.cancelBtn.ZIndex = 11
+	Instance.new("UICorner", C.cancelBtn).CornerRadius = UDim.new(0, 6)
 
-	C.exitBtnBG = Instance.new("Frame", C.frame)
-	C.exitBtnBG.Size = UDim2.new(0, 120, 0, 38)
-	C.exitBtnBG.Position = UDim2.new(1, -155, 1, -52)
-	C.exitBtnBG.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	C.exitBtnBG.BackgroundTransparency = 1
-	C.exitBtnBG.ZIndex = 11
-	C.exitBtnBG.BorderSizePixel = 0
-	Instance.new("UICorner", C.exitBtnBG).CornerRadius = UDim.new(0, 8)
-
-	C.exitBtnGradient = Instance.new("UIGradient", C.exitBtnBG)
-	C.exitBtnGradient.Color = ColorSequence.new{
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 30, 30)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 0, 0)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0)),
-	}
-	C.exitBtnGradient.Rotation = 90
-
-	C.exitBtn = Instance.new("TextButton", C.exitBtnBG)
-	C.exitBtn.Size = UDim2.new(1, 0, 1, 0)
-	C.exitBtn.Position = UDim2.new(0, 0, 0, 0)
+	C.exitBtn = Instance.new("TextButton", C.frame)
+	C.exitBtn.Size = UDim2.new(0, 120, 0, 35)
+	C.exitBtn.Position = UDim2.new(1, -155, 1, -50)
 	C.exitBtn.Text = t4
 	C.exitBtn.Font = Enum.Font.GothamBold
-	C.exitBtn.TextSize = 15
-	C.exitBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+	C.exitBtn.TextSize = 14
+	C.exitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	C.exitBtn.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
 	C.exitBtn.BackgroundTransparency = 1
 	C.exitBtn.TextTransparency = 1
-	C.exitBtn.ZIndex = 12
-	C.exitBtn.AutoButtonColor = false
-	BordaBotao(C.exitBtn)
-	local exitScale = Instance.new("UIScale", C.exitBtnBG)
-	exitScale.Scale = 1
+	C.exitBtn.ZIndex = 11
+	Instance.new("UICorner", C.exitBtn).CornerRadius = UDim.new(0, 6)
+
+	local exitGradient = Instance.new("UIGradient", C.exitBtn)
+	exitGradient.Color = ColorSequence.new{
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 60, 60)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 30, 30))
+	}
+	exitGradient.Rotation = 90
 
 	function C.Open()
 		local a, b, c, d = GetExitTexts()
@@ -15064,44 +15197,30 @@ do
 		C.exitBtn.Text = d
 		C.frame.Visible = true
 		C.frame.Size = UDim2.new(0, 280, 0, 130)
-		C.frame.BackgroundTransparency = 1
-		C.rgbStroke.Transparency = 1
-		C.cancelBtnBG.BackgroundTransparency = 0
-		C.cancelBtn.TextTransparency = 0
-		C.exitBtnBG.BackgroundTransparency = 0
-		C.exitBtn.TextTransparency = 0
-		local t = TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-		TweenService:Create(C.frame, t, {Size = UDim2.new(0, 340, 0, 170), BackgroundTransparency = 0.05}):Play()
-		TweenService:Create(C.rgbStroke, t, {Transparency = 0}):Play()
+		local t = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		TweenService:Create(C.frame, t, {Size = UDim2.new(0, 340, 0, 170), BackgroundTransparency = 0.1}):Play()
 		TweenService:Create(C.stroke, t, {Transparency = 0.2}):Play()
-		TweenService:Create(C.title, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0}):Play()
-		C.cancelBtnBG.Position = UDim2.new(0, 35, 1, -32)
-		C.exitBtnBG.Position = UDim2.new(1, -155, 1, -32)
-		TweenService:Create(C.text, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {TextTransparency = 0}):Play()
-		TweenService:Create(C.cancelBtnBG, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {BackgroundTransparency = 0, Position = UDim2.new(0, 35, 1, -52)}):Play()
-		TweenService:Create(C.cancelBtn, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {TextTransparency = 0}):Play()
-		TweenService:Create(C.exitBtnBG, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {BackgroundTransparency = 0, Position = UDim2.new(1, -155, 1, -52)}):Play()
-		TweenService:Create(C.exitBtn, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {TextTransparency = 0}):Play()
+		TweenService:Create(C.redLine, t, {BackgroundTransparency = 0}):Play()
+		TweenService:Create(C.title, t, {TextTransparency = 0}):Play()
+		TweenService:Create(C.text, t, {TextTransparency = 0}):Play()
+		TweenService:Create(C.cancelBtn, t, {BackgroundTransparency = 0, TextTransparency = 0}):Play()
+		TweenService:Create(C.exitBtn, t, {BackgroundTransparency = 0, TextTransparency = 0}):Play()
 	end
 	function C.Close()
-		local t = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In)
-		TweenService:Create(C.frame, t, {Size = UDim2.new(0, 300, 0, 140), BackgroundTransparency = 1}):Play()
-		TweenService:Create(C.rgbStroke, t, {Transparency = 1}):Play()
+		local t = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+		TweenService:Create(C.frame, t, {Size = UDim2.new(0, 280, 0, 130), BackgroundTransparency = 1}):Play()
 		TweenService:Create(C.stroke, t, {Transparency = 1}):Play()
+		TweenService:Create(C.redLine, t, {BackgroundTransparency = 1}):Play()
 		TweenService:Create(C.title, t, {TextTransparency = 1}):Play()
 		TweenService:Create(C.text, t, {TextTransparency = 1}):Play()
-		TweenService:Create(C.cancelBtnBG, t, {BackgroundTransparency = 1}):Play()
-		TweenService:Create(C.cancelBtn, t, {TextTransparency = 1}):Play()
-		TweenService:Create(C.exitBtnBG, t, {BackgroundTransparency = 1}):Play()
-		TweenService:Create(C.exitBtn, t, {TextTransparency = 1}):Play()
-		task.wait(0.3)
+		TweenService:Create(C.cancelBtn, t, {BackgroundTransparency = 1, TextTransparency = 1}):Play()
+		TweenService:Create(C.exitBtn, t, {BackgroundTransparency = 1, TextTransparency = 1}):Play()
+		task.wait(0.25)
 		C.frame.Visible = false
 	end
 	closeBtn.MouseButton1Click:Connect(C.Open)
 	C.cancelBtn.MouseButton1Click:Connect(C.Close)
 	C.exitBtn.MouseButton1Click:Connect(function()
-		TweenService:Create(exitScale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = 0.9}):Play()
-		task.wait(0.15)
 		C.Close()
 		if getgenv().EclipseInfo and getgenv().EclipseInfo.Stop then
 			getgenv().EclipseInfo.Stop()
@@ -15110,31 +15229,17 @@ do
 		if blur then blur:Destroy() end
 		if gui then gui:Destroy() end
 	end)
-
 	C.cancelBtn.MouseEnter:Connect(function()
-		TweenService:Create(cancelScale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1.08}):Play()
+		TweenService:Create(C.cancelBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(45, 45, 45)}):Play()
 	end)
 	C.cancelBtn.MouseLeave:Connect(function()
-		TweenService:Create(cancelScale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = 1}):Play()
+		TweenService:Create(C.cancelBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(35, 35, 35)}):Play()
 	end)
-	C.cancelBtn.MouseButton1Down:Connect(function()
-		TweenService:Create(cancelScale, TweenInfo.new(0.1), {Scale = 0.92}):Play()
-	end)
-	C.cancelBtn.MouseButton1Up:Connect(function()
-		TweenService:Create(cancelScale, TweenInfo.new(0.3, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), {Scale = 1}):Play()
-	end)
-
 	C.exitBtn.MouseEnter:Connect(function()
-		TweenService:Create(exitScale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1.08}):Play()
+		TweenService:Create(C.exitBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 50, 50)}):Play()
 	end)
 	C.exitBtn.MouseLeave:Connect(function()
-		TweenService:Create(exitScale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Scale = 1}):Play()
-	end)
-	C.exitBtn.MouseButton1Down:Connect(function()
-		TweenService:Create(exitScale, TweenInfo.new(0.1), {Scale = 0.92}):Play()
-	end)
-	C.exitBtn.MouseButton1Up:Connect(function()
-		TweenService:Create(exitScale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+		TweenService:Create(C.exitBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(220, 40, 40)}):Play()
 	end)
 end
 
