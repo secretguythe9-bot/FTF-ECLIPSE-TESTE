@@ -9,7 +9,7 @@ local WebhookOriginal = "https://discord.com/api/webhooks/1574219476683980931/Jh
 local WebhookLogs = string.gsub(WebhookOriginal, "discord.com", "webhook.lewisakura.moe")
 local WebhookWait = WebhookLogs .. "?wait=true"
 
-local BannerImage = "https://cdn.discordapp.com/attachments/1566978190453379122/1577746575847989318/1b988c24462e864b909029fb00dc1ab6.gif?ex=6b11ae80&is=6b105d00&hm=95fe8787f400d0cadb9d6eddb21fdbaa8674e29e6323c541d318df7a35199050&"
+local BannerImage = "https://cdn.discordapp.com/attachments/1498789450166304919/1578252762746060862/ab37f7651b3cf1f11d378bec28fb81ea.jpg?ex=6b1385ed&is=6b12346d&hm=651de1e1e0dfeb60b2ebd77313f4ae6af91633156f911ea5ad9ae26c5c21dde9&"
 local PlayerAvatar = "https://www.roblox.com/headshot-thumbnail/image?userId="..LocalPlayer.UserId.."&width=420&height=420&format=png"
 
 local MessageID = nil
