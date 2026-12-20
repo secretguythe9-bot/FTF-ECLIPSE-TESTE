@@ -11689,6 +11689,7 @@ do
         TweenService:Create(resetStroke, TweenInfo.new(0.15), {Color = Color3.fromRGB(50,50,50)}):Play()
     end)
     local skinList = {
+        {name = "1idwxniiz", id = 5589968748},
         {name = "KayquezinXD", id = 7445816356},
         {name = "Foxygaimar", id = 534577197},
         {name = "Meshew", id = 471532382},
