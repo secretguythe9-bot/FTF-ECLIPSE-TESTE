@@ -9075,30 +9075,6 @@ do
         end
     end
 
-    local beastUntie = false
-    CreateToggle(contentLeft, "Beast Untie Player", false, function(state)
-        beastUntie = state
-        if state then
-            local function ObterEventoMarreta()
-                for _, player in pairs(Players:GetPlayers()) do
-                    if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Hammer") then
-                        return player.Character:FindFirstChild("HammerEvent", true)
-                    end
-                end
-                return nil
-            end
-            task.spawn(function()
-                while beastUntie do
-                    local eventoMarreta = ObterEventoMarreta()
-                    if eventoMarreta and eventoMarreta:IsA("RemoteEvent") then
-                        pcall(function() eventoMarreta:FireServer("HammerClick", true) end)
-                    end
-                    task.wait(0.1)
-                end
-            end)
-        end
-    end)
-
     local antiRagdoll = false
     CreateToggle(contentLeft, "Anti Ragdoll", false, function(state)
         antiRagdoll = state
@@ -9133,72 +9109,6 @@ do
                         Humanoid:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding, true)
                     end
                 end)
-            end)
-        end
-    end)
-
-    local slowBeast = false
-    CreateToggle(contentLeft, "Slow Beast", false, function(state)
-        slowBeast = state
-        getgenv().SlowBeastLigado = state
-        if state then
-            local function ObterEventoMarretaao()
-                for _, player in pairs(Players:GetPlayers()) do
-                    if player ~= LocalPlayer and player.Character then
-                        if player.Character:FindFirstChild("BeastPowers") then
-                            return player.Character:FindFirstChild("PowersEvent", true)
-                        end
-                    end
-                end
-                return nil
-            end
-            task.spawn(function()
-                while getgenv().SlowBeastLigado do
-                    local eventoPoderes = ObterEventoMarretaao()
-                    if eventoPoderes and eventoPoderes:IsA("RemoteEvent") then
-                        pcall(function() eventoPoderes:FireServer("Jumped") end)
-                    end
-                    task.wait(0.1)
-                end
-            end)
-        end
-    end)
-
-    local smartSlowBeast = false
-    CreateToggle(contentLeft, "Slow Beast Runner", false, function(state)
-        smartSlowBeast = state
-        getgenv().SmartSlowBeastLigado = state
-        if state then
-            local energiaAnterior = 100
-            local function ObterDadosDaFera()
-                for _, player in ipairs(Players:GetPlayers()) do
-                    if player ~= LocalPlayer and player.Character then
-                        local beastPowers = player.Character:FindFirstChild("BeastPowers")
-                        if beastPowers then
-                            local powersEvent = player.Character:FindFirstChild("PowersEvent", true)
-                            local staminaValue = beastPowers:FindFirstChildOfClass("NumberValue")
-                            if powersEvent and staminaValue then
-                                return powersEvent, staminaValue
-                            end
-                        end
-                    end
-                end
-                return nil, nil
-            end
-            task.spawn(function()
-                while getgenv().SmartSlowBeastLigado do
-                    local eventoPoderes, valorStamina = ObterDadosDaFera()
-                    if eventoPoderes and valorStamina then
-                        local energiaAtual = valorStamina.Value
-                        if energiaAtual < energiaAnterior then
-                            pcall(function() eventoPoderes:FireServer("Jumped") end)
-                        end
-                        energiaAnterior = energiaAtual
-                    else
-                        energiaAnterior = 100
-                    end
-                    task.wait(0.1)
-                end
             end)
         end
     end)
@@ -9893,62 +9803,37 @@ task.spawn(function()
     local TweenService = game:GetService("TweenService")
     local UserInputService = game:GetService("UserInputService")
     local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local ContentProvider = game:GetService("ContentProvider")
     local player = Players.LocalPlayer
 
+    getgenv().FTF_SoundsGen = (getgenv().FTF_SoundsGen or 0) + 1
+    local GEN = getgenv().FTF_SoundsGen
+    local function Alive() return getgenv().FTF_SoundsGen == GEN end
+
     getgenv().FTF_Sounds = getgenv().FTF_Sounds or {
-        FootstepVolume = 15,
-        JumpVolume = 10,
-        FallVolume = 10,
-        MuteFootsteps = false,
-        MuteJump = false,
-        MuteFall = false,
-        MuteHit = false,
-        FootstepMinDist = 5,
-        FootstepMaxDist = 400,
-        FootstepRollOff = 1,
-        SelectedFootsteps = "79392671800290",
-        SelectedJump = "80853972291847",
-        SelectedFall = "88947883822456",
-        MusicVolume = 0.5,
-        MusicId = "",
+        FootstepVolume = 15, JumpVolume = 10, FallVolume = 10,
+        MuteFootsteps = false, MuteJump = false, MuteFall = false, MuteHit = false,
+        FootstepMinDist = 5, FootstepMaxDist = 400, FootstepRollOff = 1,
+        SelectedFootsteps = "79392671800290", SelectedJump = "80853972291847", SelectedFall = "88947883822456",
+        MusicVolume = 0.5, MusicId = "",
     }
     local S = getgenv().FTF_Sounds
-
-    local FootstepVolume = S.FootstepVolume
-    local JumpVolume = S.JumpVolume
-    local FallVolume = S.FallVolume
-    local MuteFootsteps = S.MuteFootsteps
-    local MuteJump = S.MuteJump
-    local MuteFall = S.MuteFall
-    local MuteHit = S.MuteHit
-    local FootstepMinDist = S.FootstepMinDist
-    local FootstepMaxDist = S.FootstepMaxDist
-    local FootstepRollOff = S.FootstepRollOff
-
+    local FootstepVolume, JumpVolume, FallVolume = S.FootstepVolume, S.JumpVolume, S.FallVolume
+    local MuteFootsteps, MuteJump, MuteFall, MuteHit = S.MuteFootsteps, S.MuteJump, S.MuteFall, S.MuteHit
+    local FootstepMinDist, FootstepMaxDist, FootstepRollOff = S.FootstepMinDist, S.FootstepMaxDist, S.FootstepRollOff
     local DefaultSounds = { Footsteps = "79392671800290", Jump = "80853972291847", Fall = "88947883822456" }
     local SelectedSounds = { Footsteps = S.SelectedFootsteps, Jump = S.SelectedJump, Fall = S.SelectedFall }
 
     local function SyncGet()
-        S.FootstepVolume = FootstepVolume
-        S.JumpVolume = JumpVolume
-        S.FallVolume = FallVolume
-        S.MuteFootsteps = MuteFootsteps
-        S.MuteJump = MuteJump
-        S.MuteFall = MuteFall
-        S.MuteHit = MuteHit
-        S.FootstepMinDist = FootstepMinDist
-        S.FootstepMaxDist = FootstepMaxDist
-        S.FootstepRollOff = FootstepRollOff
-        S.SelectedFootsteps = SelectedSounds.Footsteps
-        S.SelectedJump = SelectedSounds.Jump
-        S.SelectedFall = SelectedSounds.Fall
+        S.FootstepVolume, S.JumpVolume, S.FallVolume = FootstepVolume, JumpVolume, FallVolume
+        S.MuteFootsteps, S.MuteJump, S.MuteFall, S.MuteHit = MuteFootsteps, MuteJump, MuteFall, MuteHit
+        S.FootstepMinDist, S.FootstepMaxDist, S.FootstepRollOff = FootstepMinDist, FootstepMaxDist, FootstepRollOff
+        S.SelectedFootsteps, S.SelectedJump, S.SelectedFall = SelectedSounds.Footsteps, SelectedSounds.Jump, SelectedSounds.Fall
         if DoSave then pcall(DoSave) end
     end
 
     local settingsPageH = pages["Sounds"]
-    for _,v in pairs(settingsPageH:GetChildren()) do
-        if v:IsA("Frame") then v:Destroy() end
-    end
+    for _,v in pairs(settingsPageH:GetChildren()) do if v:IsA("Frame") then v:Destroy() end end
     pcall(function()
         settingsPageH.AutomaticCanvasSize = Enum.AutomaticSize.Y
         settingsPageH.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -9956,34 +9841,24 @@ task.spawn(function()
     end)
 
     local columnsH = Instance.new("Frame", settingsPageH)
-    columnsH.Name = "ColumnsContainer"
-    columnsH.Size = UDim2.new(1, 0, 0, 0)
-    columnsH.AutomaticSize = Enum.AutomaticSize.Y
-    columnsH.BackgroundTransparency = 1
+    columnsH.Name = "ColumnsContainer"; columnsH.Size = UDim2.new(1, 0, 0, 0)
+    columnsH.AutomaticSize = Enum.AutomaticSize.Y; columnsH.BackgroundTransparency = 1
     local padding = Instance.new("UIPadding", columnsH)
-    padding.PaddingTop = UDim.new(0, 10)
-    padding.PaddingBottom = UDim.new(0, 10)
-    padding.PaddingLeft = UDim.new(0, 10)
-    padding.PaddingRight = UDim.new(0, 10)
+    padding.PaddingTop = UDim.new(0, 10); padding.PaddingBottom = UDim.new(0, 10)
+    padding.PaddingLeft = UDim.new(0, 10); padding.PaddingRight = UDim.new(0, 10)
 
     local leftColH = Instance.new("Frame", columnsH)
-    leftColH.Name = "LeftColumn"
-    leftColH.Size = UDim2.new(0.5, -10, 0, 0)
-    leftColH.AutomaticSize = Enum.AutomaticSize.Y
-    leftColH.BackgroundTransparency = 1
+    leftColH.Name = "LeftColumn"; leftColH.Size = UDim2.new(0.5, -10, 0, 0)
+    leftColH.AutomaticSize = Enum.AutomaticSize.Y; leftColH.BackgroundTransparency = 1
     local leftList = Instance.new("UIListLayout", leftColH)
-    leftList.Padding = UDim.new(0, 10)
-    leftList.SortOrder = Enum.SortOrder.LayoutOrder
+    leftList.Padding = UDim.new(0, 10); leftList.SortOrder = Enum.SortOrder.LayoutOrder
 
     local rightColH = Instance.new("Frame", columnsH)
-    rightColH.Name = "RightColumn"
-    rightColH.Size = UDim2.new(0.5, -10, 0, 0)
-    rightColH.AutomaticSize = Enum.AutomaticSize.Y
-    rightColH.Position = UDim2.new(0.5, 10, 0, 0)
+    rightColH.Name = "RightColumn"; rightColH.Size = UDim2.new(0.5, -10, 0, 0)
+    rightColH.AutomaticSize = Enum.AutomaticSize.Y; rightColH.Position = UDim2.new(0.5, 10, 0, 0)
     rightColH.BackgroundTransparency = 1
     local rightList = Instance.new("UIListLayout", rightColH)
-    rightList.Padding = UDim.new(0, 10)
-    rightList.SortOrder = Enum.SortOrder.LayoutOrder
+    rightList.Padding = UDim.new(0, 10); rightList.SortOrder = Enum.SortOrder.LayoutOrder
 
     local function GetType(name)
         name = name:lower()
@@ -9993,111 +9868,101 @@ task.spawn(function()
         return nil
     end
 
-    local function ApplySoundIdGlobally(soundType, soundId)
-        local newId = "rbxassetid://".. soundId
-        for _, plr in pairs(Players:GetPlayers()) do
-            if plr.Character then
-                for _, obj in pairs(plr.Character:GetDescendants()) do
-                    if obj:IsA("Sound") then
-                        local t = GetType(obj.Name)
-                        if t == soundType and obj.SoundId ~= newId then obj.SoundId = newId end
+    local function Preload(id)
+        task.spawn(function() pcall(function() ContentProvider:PreloadAsync({"rbxassetid://"..id}) end) end)
+    end
+    Preload(SelectedSounds.Footsteps); Preload(SelectedSounds.Jump); Preload(SelectedSounds.Fall)
+
+    local function DesiredVolume(t, isMe)
+        if t == "Footsteps" then return (MuteFootsteps and isMe) and 0 or (FootstepVolume / 10) end
+        if t == "Jump" then return (MuteJump and isMe) and 0 or (JumpVolume / 10) end
+        if t == "Fall" then return (MuteFall and isMe) and 0 or (FallVolume / 10) end
+        return nil
+    end
+
+    local applying = {}
+    local hooked = {}
+
+    local function EnforceSound(obj, owner)
+        if not Alive() or not obj or not obj.Parent then return end
+        local t = GetType(obj.Name); if not t then return end
+        local isMe = (owner == player)
+        if applying[obj] then return end
+        applying[obj] = true
+        pcall(function()
+            local newId = "rbxassetid://"..SelectedSounds[t]
+            if obj.SoundId ~= newId and not obj.IsPlaying then
+                obj.SoundId = newId
+            elseif obj.SoundId ~= newId and obj.IsPlaying then
+                task.spawn(function()
+                    while Alive() and obj.Parent and obj.IsPlaying do task.wait(0.05) end
+                    if Alive() and obj.Parent and obj.SoundId ~= newId then
+                        applying[obj] = true; obj.SoundId = newId; applying[obj] = nil
                     end
-                end
+                end)
             end
+            obj.RollOffMode = FootstepRollOff <= 0 and Enum.RollOffMode.Linear or Enum.RollOffMode.Inverse
+            obj.RollOffMinDistance = math.clamp(FootstepMinDist, 0, 20)
+            obj.RollOffMaxDistance = math.max(FootstepMaxDist * (1 + FootstepRollOff * 0.2), 100)
+            local vol = DesiredVolume(t, isMe)
+            if vol and math.abs(obj.Volume - vol) > 0.001 then obj.Volume = vol end
+        end)
+        applying[obj] = nil
+    end
+
+    local function HookSound(obj, owner)
+        if hooked[obj] then EnforceSound(obj, owner); return end
+        if not GetType(obj.Name) then return end
+        hooked[obj] = true
+        EnforceSound(obj, owner)
+        obj:GetPropertyChangedSignal("SoundId"):Connect(function() if Alive() and not applying[obj] then EnforceSound(obj, owner) end end)
+        obj:GetPropertyChangedSignal("Volume"):Connect(function() if Alive() and not applying[obj] then EnforceSound(obj, owner) end end)
+        obj.AncestryChanged:Connect(function() if not obj:IsDescendantOf(game) then hooked[obj] = nil end end)
+    end
+
+    local function ScanCharacter(plr)
+        if not plr.Character then return end
+        for _, obj in pairs(plr.Character:GetDescendants()) do
+            if obj:IsA("Sound") then HookSound(obj, plr) end
         end
     end
 
+    local function ApplySoundIdGlobally(soundType, soundId)
+        Preload(soundId)
+        for _, plr in pairs(Players:GetPlayers()) do ScanCharacter(plr) end
+    end
+
     local function UpdateAllSounds()
-        pcall(function()
-            for _, plr in pairs(Players:GetPlayers()) do
-                if plr.Character then
-                    local isMe = (plr == player)
-                    for _, obj in pairs(plr.Character:GetDescendants()) do
-                        if obj:IsA("Sound") then
-                            local t = GetType(obj.Name)
-                            if t then
-                                pcall(function()
-                                    if FootstepRollOff <= 0 then
-                                        obj.RollOffMode = Enum.RollOffMode.Linear
-                                    else
-                                        obj.RollOffMode = Enum.RollOffMode.Inverse
-                                    end
-                                    obj.RollOffMinDistance = math.clamp(FootstepMinDist, 0, 20)
-                                    local mult = 1 + (FootstepRollOff * 0.2)
-                                    obj.RollOffMaxDistance = math.max(FootstepMaxDist * mult, 100)
-                                end)
-
-                                if t == "Footsteps" then
-                                    obj.Volume = (MuteFootsteps and isMe) and 0 or (FootstepVolume / 10)
-                                elseif t == "Jump" then
-                                    obj.Volume = (MuteJump and isMe) and 0 or (JumpVolume / 10)
-                                elseif t == "Fall" then
-                                    obj.Volume = (MuteFall and isMe) and 0 or (FallVolume / 10)
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end)
-    end
-
-    local updateDebounce = false
-    local function DebouncedUpdate()
-        if updateDebounce then return end
-        updateDebounce = true
-        task.delay(0.2, function()
-            updateDebounce = false
-            UpdateAllSounds()
-        end)
-    end
-
-    local function WatchCharacter(char)
-        if not char then return end
-        char.DescendantAdded:Connect(function(desc)
-            if desc:IsA("Sound") then
-                task.wait()
-                DebouncedUpdate()
-                local t = GetType(desc.Name)
-                if t and SelectedSounds[t] then
-                    local newId = "rbxassetid://".. SelectedSounds[t]
-                    if desc.SoundId ~= newId then desc.SoundId = newId end
-                end
-            end
-        end)
+        for _, plr in pairs(Players:GetPlayers()) do ScanCharacter(plr) end
     end
 
     local watchedChars = {}
-    local function WatchCharacterSafe(char)
+    local function WatchCharacterSafe(plr, char)
         if not char or watchedChars[char] then return end
         watchedChars[char] = true
-        WatchCharacter(char)
+        ScanCharacter(plr)
+        char.DescendantAdded:Connect(function(desc)
+            if Alive() and desc:IsA("Sound") then HookSound(desc, plr) end
+        end)
         char.AncestryChanged:Connect(function()
-            if not char:IsDescendantOf(workspace) then
-                watchedChars[char] = nil
-            end
+            if not char:IsDescendantOf(workspace) then watchedChars[char] = nil end
         end)
     end
 
-    local function OnCharAdded(char)
-        task.wait(1)
-        ApplySoundIdGlobally("Footsteps", SelectedSounds.Footsteps)
-        ApplySoundIdGlobally("Jump", SelectedSounds.Jump)
-        ApplySoundIdGlobally("Fall", SelectedSounds.Fall)
-        UpdateAllSounds()
-        WatchCharacterSafe(char)
+    local function HookPlayer(plr)
+        if plr.Character then WatchCharacterSafe(plr, plr.Character) end
+        plr.CharacterAdded:Connect(function(char)
+            if not Alive() then return end
+            WatchCharacterSafe(plr, char)
+            task.delay(0.3, function() if Alive() then ScanCharacter(plr) end end)
+            task.delay(1, function() if Alive() then ScanCharacter(plr) end end)
+        end)
     end
-
-    Players.PlayerAdded:Connect(function(plr)
-        plr.CharacterAdded:Connect(OnCharAdded)
-    end)
-    for _, plr in pairs(Players:GetPlayers()) do
-        if plr.Character then WatchCharacterSafe(plr.Character) end
-        plr.CharacterAdded:Connect(OnCharAdded)
-    end
+    Players.PlayerAdded:Connect(function(plr) if Alive() then HookPlayer(plr) end end)
+    for _, plr in pairs(Players:GetPlayers()) do HookPlayer(plr) end
 
     local function MuteHitSounds(obj)
-        if not MuteHit then return end
+        if not Alive() or not MuteHit then return end
         if obj:IsA("Sound") then
             local name = obj.Name:lower()
             if name:find("hit") or name:find("punch") or name:find("slash") or name:find("wall") then obj.Volume = 0 end
@@ -10105,68 +9970,42 @@ task.spawn(function()
     end
     workspace.DescendantAdded:Connect(MuteHitSounds)
     ReplicatedStorage.DescendantAdded:Connect(MuteHitSounds)
-    if player.Character then UpdateAllSounds() WatchCharacterSafe(player.Character) end
 
-    local sliders = {}
-    local toggleSetters = {}
+    task.spawn(function()
+        while Alive() do task.wait(1); UpdateAllSounds() end
+    end)
+
+    local sliders = {}; local toggleSetters = {}
 
     local function CreateVolumeSlider(parent, text, min, max, default, callback)
         local holder = Instance.new("Frame", parent)
-        holder.Size = UDim2.new(1,0,0,40)
-        holder.BackgroundTransparency = 1
-        holder.ZIndex = 2
+        holder.Size = UDim2.new(1,0,0,40); holder.BackgroundTransparency = 1; holder.ZIndex = 2
         Instance.new("UICorner", holder).CornerRadius = UDim.new(0,8)
         local label = Instance.new("TextLabel", holder)
-        label.Size = UDim2.new(1,-50,0,20)
-        label.Position = UDim2.new(0,15,0,5)
-        label.BackgroundTransparency = 1
-        label.Text = text
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 13
-        label.TextColor3 = Color3.fromRGB(235,235,235)
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.ZIndex = 2
+        label.Size = UDim2.new(1,-50,0,20); label.Position = UDim2.new(0,15,0,5); label.BackgroundTransparency = 1
+        label.Text = text; label.Font = Enum.Font.GothamBold; label.TextSize = 13
+        label.TextColor3 = Color3.fromRGB(235,235,235); label.TextXAlignment = Enum.TextXAlignment.Left; label.ZIndex = 2
         local valueLabel = Instance.new("TextLabel", holder)
-        valueLabel.Size = UDim2.new(0,40,0,20)
-        valueLabel.Position = UDim2.new(1,-45,0,5)
-        valueLabel.BackgroundTransparency = 1
-        valueLabel.Text = tostring(default)
-        valueLabel.Font = Enum.Font.GothamBold
-        valueLabel.TextSize = 13
-        valueLabel.TextColor3 = Color3.fromRGB(235,235,235)
-        valueLabel.TextXAlignment = Enum.TextXAlignment.Right
-        valueLabel.ZIndex = 2
+        valueLabel.Size = UDim2.new(0,40,0,20); valueLabel.Position = UDim2.new(1,-45,0,5); valueLabel.BackgroundTransparency = 1
+        valueLabel.Text = tostring(default); valueLabel.Font = Enum.Font.GothamBold; valueLabel.TextSize = 13
+        valueLabel.TextColor3 = Color3.fromRGB(235,235,235); valueLabel.TextXAlignment = Enum.TextXAlignment.Right; valueLabel.ZIndex = 2
         local bar = Instance.new("TextButton", holder)
-        bar.Size = UDim2.new(1,-30,0,5)
-        bar.Position = UDim2.new(0,15,0,28)
-        bar.BackgroundColor3 = Color3.fromRGB(50,50,55)
-        bar.BorderSizePixel = 0
-        bar.Text = ""
-        bar.AutoButtonColor = false
-        bar.ZIndex = 2
+        bar.Size = UDim2.new(1,-30,0,5); bar.Position = UDim2.new(0,15,0,28)
+        bar.BackgroundColor3 = Color3.fromRGB(50,50,55); bar.BorderSizePixel = 0; bar.Text = ""; bar.AutoButtonColor = false; bar.ZIndex = 2
         Instance.new("UICorner", bar).CornerRadius = UDim.new(0,3)
         local fill = Instance.new("Frame", bar)
-        fill.Size = UDim2.new((default-min)/(max-min), 0, 1, 0)
-        fill.BackgroundColor3 = Color3.fromRGB(255,255,255)
-        fill.BorderSizePixel = 0
-        fill.ZIndex = 3
+        fill.Size = UDim2.new((default-min)/(max-min), 0, 1, 0); fill.BackgroundColor3 = Color3.fromRGB(255,255,255)
+        fill.BorderSizePixel = 0; fill.ZIndex = 3
         Instance.new("UICorner", fill).CornerRadius = UDim.new(0,3)
         local dragging = false
         local function update(inputX)
             local scale = math.clamp((inputX - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
-            local value
-            if max <= 5 then
-                value = math.floor((min + (max - min) * scale) * 100 + 0.5) / 100
-            else
-                value = math.floor((min + (max - min) * scale) + 0.5)
-            end
+            local value = max <= 5 and math.floor((min + (max - min) * scale) * 100 + 0.5) / 100 or math.floor((min + (max - min) * scale) + 0.5)
             TweenService:Create(fill, TweenInfo.new(0.08), {Size = UDim2.new(scale, 0, 1, 0)}):Play()
-            valueLabel.Text = tostring(value)
-            callback(value)
-            SyncGet()
+            valueLabel.Text = tostring(value); callback(value); SyncGet()
         end
         bar.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = true update(input.Position.X) end
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = true; update(input.Position.X) end
         end)
         UserInputService.InputChanged:Connect(function(input)
             if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then update(input.Position.X) end
@@ -10176,37 +10015,22 @@ task.spawn(function()
         end)
         local api = {SetValue = function(val)
             local scale = math.clamp((val - min) / (max - min), 0, 1)
-            valueLabel.Text = tostring(val)
-            fill.Size = UDim2.new(scale, 0, 1, 0)
-            callback(val)
-            SyncGet()
+            valueLabel.Text = tostring(val); fill.Size = UDim2.new(scale, 0, 1, 0); callback(val); SyncGet()
         end}
-        sliders[text] = api
-        return api
+        sliders[text] = api; return api
     end
 
     local ActiveButtons = {Footsteps = {}, Jump = {}, Fall = {}}
     local function CreateSoundButton(parent, text, soundType, soundId)
         local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 0, 28)
-        btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-        btn.BackgroundTransparency = 0.5
-        btn.Text = ""
-        btn.AutoButtonColor = false
-        btn.Parent = parent
+        btn.Size = UDim2.new(1, 0, 0, 28); btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+        btn.BackgroundTransparency = 0.5; btn.Text = ""; btn.AutoButtonColor = false; btn.Parent = parent
         Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
-        local stroke = Instance.new("UIStroke", btn)
-        stroke.Color = Color3.fromRGB(90, 90, 90)
-        stroke.Thickness = 1
+        local stroke = Instance.new("UIStroke", btn); stroke.Color = Color3.fromRGB(90, 90, 90); stroke.Thickness = 1
         local label = Instance.new("TextLabel", btn)
-        label.Size = UDim2.new(1, -10, 1, 0)
-        label.Position = UDim2.new(0, 10, 0, 0)
-        label.BackgroundTransparency = 1
-        label.Text = text
-        label.TextColor3 = Color3.fromRGB(220, 220, 220)
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 13
-        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.Size = UDim2.new(1, -10, 1, 0); label.Position = UDim2.new(0, 10, 0, 0); label.BackgroundTransparency = 1
+        label.Text = text; label.TextColor3 = Color3.fromRGB(220, 220, 220); label.Font = Enum.Font.GothamBold
+        label.TextSize = 13; label.TextXAlignment = Enum.TextXAlignment.Left
         local function UpdateVisual()
             local isActive = SelectedSounds[soundType] == soundId
             if isActive then
@@ -10220,66 +10044,44 @@ task.spawn(function()
             end
         end
         btn.MouseButton1Click:Connect(function()
-            SelectedSounds[soundType] = soundId
-            ApplySoundIdGlobally(soundType, soundId)
-            UpdateAllSounds()
-            for _, button in ipairs(ActiveButtons[soundType]) do button.UpdateVisual() end
-            SyncGet()
+            SelectedSounds[soundType] = soundId; ApplySoundIdGlobally(soundType, soundId); UpdateAllSounds()
+            for _, button in ipairs(ActiveButtons[soundType]) do button.UpdateVisual() end; SyncGet()
         end)
-        UpdateVisual()
-        table.insert(ActiveButtons[soundType], {UpdateVisual = UpdateVisual})
-        return btn
+        UpdateVisual(); table.insert(ActiveButtons[soundType], {UpdateVisual = UpdateVisual}); return btn
     end
 
     local function CreateResetButton(parent, text, callback)
         local btn = Instance.new("TextButton", parent)
-        btn.Size = UDim2.new(1, 0, 0, 24)
-        btn.BackgroundTransparency = 1
-        btn.Text = text
-        btn.Font = Enum.Font.GothamBold
-        btn.TextSize = 13
-        btn.TextColor3 = Color3.fromRGB(180,180,180)
-        btn.AutoButtonColor = false
-        btn.TextXAlignment = Enum.TextXAlignment.Left
-        btn.Position = UDim2.new(0, 5, 0, 0)
+        btn.Size = UDim2.new(1, 0, 0, 24); btn.BackgroundTransparency = 1; btn.Text = text
+        btn.Font = Enum.Font.GothamBold; btn.TextSize = 13; btn.TextColor3 = Color3.fromRGB(180,180,180)
+        btn.AutoButtonColor = false; btn.TextXAlignment = Enum.TextXAlignment.Left; btn.Position = UDim2.new(0, 5, 0, 0)
         btn.MouseButton1Click:Connect(function()
             TweenService:Create(btn, TweenInfo.new(0.12), {TextColor3 = Color3.fromRGB(255,80,80)}):Play()
             task.wait(0.15)
             TweenService:Create(btn, TweenInfo.new(0.2), {TextColor3 = Color3.fromRGB(180,180,180)}):Play()
-            if callback then callback() end
-            SyncGet()
+            if callback then callback() end; SyncGet()
         end)
         return btn
     end
 
     local function CreateToggle(parent, text, default, callback)
         local toggleFrame = Instance.new("Frame", parent)
-        toggleFrame.Size = UDim2.new(1, 0, 0, 22)
-        toggleFrame.BackgroundTransparency = 1
+        toggleFrame.Size = UDim2.new(1, 0, 0, 22); toggleFrame.BackgroundTransparency = 1
         local label = Instance.new("TextLabel", toggleFrame)
-        label.Size = UDim2.new(1, -50, 1, 0)
-        label.BackgroundTransparency = 1
-        label.Text = text
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 13
-        label.TextColor3 = Color3.fromRGB(180, 180, 180)
+        label.Size = UDim2.new(1, -50, 1, 0); label.BackgroundTransparency = 1; label.Text = text
+        label.Font = Enum.Font.GothamBold; label.TextSize = 13; label.TextColor3 = Color3.fromRGB(180, 180, 180)
         label.TextXAlignment = Enum.TextXAlignment.Left
         local toggle = Instance.new("TextButton", toggleFrame)
-        toggle.Size = UDim2.new(0, 38, 0, 17)
-        toggle.Position = UDim2.new(1, -40, 0.5, -9)
-        toggle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        toggle.BackgroundTransparency = default and 0 or 1
-        toggle.Text = ""
-        toggle.AutoButtonColor = false
+        toggle.Size = UDim2.new(0, 38, 0, 17); toggle.Position = UDim2.new(1, -40, 0.5, -9)
+        toggle.BackgroundColor3 = Color3.fromRGB(255, 255, 255); toggle.BackgroundTransparency = default and 0 or 1
+        toggle.Text = ""; toggle.AutoButtonColor = false
         Instance.new("UICorner", toggle).CornerRadius = UDim.new(1, 0)
         local stroke = Instance.new("UIStroke", toggle)
-        stroke.Color = default and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(100, 100, 100)
-        stroke.Thickness = 1.5
+        stroke.Color = default and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(100, 100, 100); stroke.Thickness = 1.5
         local circle = Instance.new("Frame", toggle)
         circle.Size = UDim2.new(0, 14, 0, 14)
         circle.Position = default and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
-        circle.BackgroundColor3 = default and Color3.fromRGB(30, 30, 30) or Color3.fromRGB(220, 220, 220)
-        circle.BorderSizePixel = 0
+        circle.BackgroundColor3 = default and Color3.fromRGB(30, 30, 30) or Color3.fromRGB(220, 220, 220); circle.BorderSizePixel = 0
         Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
         local enabled = default
         local function SetState(state)
@@ -10289,143 +10091,97 @@ task.spawn(function()
             TweenService:Create(stroke, TweenInfo.new(0.15), { Color = enabled and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(100, 100, 100) }):Play()
             if callback then callback(enabled) end
         end
-        toggle.MouseButton1Click:Connect(function()
-            SetState(not enabled)
-            SyncGet()
-        end)
-        toggleSetters[text] = SetState
-        return toggleFrame, SetState
+        toggle.MouseButton1Click:Connect(function() SetState(not enabled); SyncGet() end)
+        toggleSetters[text] = SetState; return toggleFrame, SetState
     end
 
-    local volumeBox, volumeContent = CreateGroupbox(leftColH, "Volume")
-    volumeBox.LayoutOrder = 1
-    local footstepSlider = CreateVolumeSlider(volumeContent, "FootSteps", 0, 100, FootstepVolume, function(v) FootstepVolume = v UpdateAllSounds() end)
-    local jumpSlider = CreateVolumeSlider(volumeContent, "Jump", 0, 100, JumpVolume, function(v) JumpVolume = v UpdateAllSounds() end)
-    local fallSlider = CreateVolumeSlider(volumeContent, "Fall", 0, 100, FallVolume, function(v) FallVolume = v UpdateAllSounds() end)
+    local volumeBox, volumeContent = CreateGroupbox(leftColH, "Volume"); volumeBox.LayoutOrder = 1
+    local footstepSlider = CreateVolumeSlider(volumeContent, "FootSteps", 0, 100, FootstepVolume, function(v) FootstepVolume = v; UpdateAllSounds() end)
+    local jumpSlider = CreateVolumeSlider(volumeContent, "Jump", 0, 100, JumpVolume, function(v) JumpVolume = v; UpdateAllSounds() end)
+    local fallSlider = CreateVolumeSlider(volumeContent, "Fall", 0, 100, FallVolume, function(v) FallVolume = v; UpdateAllSounds() end)
     CreateResetButton(volumeContent, "Reset Volumes", function()
-        FootstepVolume = 15 JumpVolume = 10 FallVolume = 10
-        footstepSlider.SetValue(15) jumpSlider.SetValue(10) fallSlider.SetValue(10) UpdateAllSounds()
+        FootstepVolume = 15; JumpVolume = 10; FallVolume = 10
+        footstepSlider.SetValue(15); jumpSlider.SetValue(10); fallSlider.SetValue(10); UpdateAllSounds()
     end)
     CreateResetButton(volumeContent, "Reset Sounds", function()
         SelectedSounds = {Footsteps = DefaultSounds.Footsteps, Jump = DefaultSounds.Jump, Fall = DefaultSounds.Fall}
-        ApplySoundIdGlobally("Footsteps", DefaultSounds.Footsteps)
-        ApplySoundIdGlobally("Jump", DefaultSounds.Jump)
-        ApplySoundIdGlobally("Fall", DefaultSounds.Fall)
         UpdateAllSounds()
         for _, soundType in pairs({"Footsteps", "Jump", "Fall"}) do
             for _, button in ipairs(ActiveButtons[soundType]) do button.UpdateVisual() end
         end
     end)
 
-    local muteBox, muteContent = CreateGroupbox(leftColH, "Mute System")
-    muteBox.LayoutOrder = 2
-    CreateToggle(muteContent, "Mute Your Footsteps", MuteFootsteps, function(s) MuteFootsteps = s UpdateAllSounds() end)
-    CreateToggle(muteContent, "Mute Your Jump", MuteJump, function(s) MuteJump = s UpdateAllSounds() end)
-    CreateToggle(muteContent, "Mute Your Fall", MuteFall, function(s) MuteFall = s UpdateAllSounds() end)
+    local muteBox, muteContent = CreateGroupbox(leftColH, "Mute System"); muteBox.LayoutOrder = 2
+    CreateToggle(muteContent, "Mute Your Footsteps", MuteFootsteps, function(s) MuteFootsteps = s; UpdateAllSounds() end)
+    CreateToggle(muteContent, "Mute Your Jump", MuteJump, function(s) MuteJump = s; UpdateAllSounds() end)
+    CreateToggle(muteContent, "Mute Your Fall", MuteFall, function(s) MuteFall = s; UpdateAllSounds() end)
     CreateToggle(muteContent, "Mute Hit Sound", MuteHit, function(s) MuteHit = s end)
 
-    local facilityCat, facilityContent = CreateGroupbox(leftColH, "Facility Gamer")
-    facilityCat.LayoutOrder = 3
+    local facilityCat, facilityContent = CreateGroupbox(leftColH, "Facility Gamer"); facilityCat.LayoutOrder = 3
     CreateSoundButton(facilityContent, "FootSteps", "Footsteps", "131592620665625")
     CreateSoundButton(facilityContent, "Jump", "Jump", "89459688918065")
 
-    local morcegoCat, morcegoContent = CreateGroupbox(leftColH, "Tio Morcego")
-    morcegoCat.LayoutOrder = 4
+    local morcegoCat, morcegoContent = CreateGroupbox(leftColH, "Tio Morcego"); morcegoCat.LayoutOrder = 4
     CreateSoundButton(morcegoContent, "FootSteps", "Footsteps", "97458293386939")
     CreateSoundButton(morcegoContent, "Jump", "Jump", "72503238596964")
     CreateSoundButton(morcegoContent, "Fall", "Fall", "83702883984130")
 
-    local extrasCat, extrasContent = CreateGroupbox(leftColH, "Extras Jumps")
-    extrasCat.LayoutOrder = 5
+    local extrasCat, extrasContent = CreateGroupbox(leftColH, "Extras Jumps"); extrasCat.LayoutOrder = 5
     CreateSoundButton(extrasContent, "Yusei Jump", "Jump", "119519595212440")
     CreateSoundButton(extrasContent, "Pew Jump", "Jump", "136299701781122")
     CreateSoundButton(extrasContent, "Sharingan Jump", "Jump", "118102230060662")
     CreateSoundButton(extrasContent, "Bubble Jump", "Jump", "129415490412106")
     CreateSoundButton(extrasContent, "RF Jump", "Jump", "80276851298640")
 
-    local distBox, distContent = CreateGroupbox(rightColH, "Distância de Passos")
-    distBox.LayoutOrder = 1
-    local minDistSlider = CreateVolumeSlider(distContent, "Min Distância", 0, 20, FootstepMinDist, function(v) FootstepMinDist = v SyncGet() UpdateAllSounds() end)
-    local maxDistSlider = CreateVolumeSlider(distContent, "Max Distância", 100, 1000, FootstepMaxDist, function(v) FootstepMaxDist = v SyncGet() UpdateAllSounds() end)
-    local rollOffSlider = CreateVolumeSlider(distContent, "RollOff", 0, 5, FootstepRollOff, function(v) FootstepRollOff = v SyncGet() UpdateAllSounds() end)
+    local distBox, distContent = CreateGroupbox(rightColH, "Distância de Passos"); distBox.LayoutOrder = 1
+    local minDistSlider = CreateVolumeSlider(distContent, "Min Distância", 0, 20, FootstepMinDist, function(v) FootstepMinDist = v; SyncGet(); UpdateAllSounds() end)
+    local maxDistSlider = CreateVolumeSlider(distContent, "Max Distância", 100, 1000, FootstepMaxDist, function(v) FootstepMaxDist = v; SyncGet(); UpdateAllSounds() end)
+    local rollOffSlider = CreateVolumeSlider(distContent, "RollOff", 0, 5, FootstepRollOff, function(v) FootstepRollOff = v; SyncGet(); UpdateAllSounds() end)
     CreateResetButton(distContent, "Reset Distância", function()
-        FootstepMinDist = 5 FootstepMaxDist = 400 FootstepRollOff = 1
-        minDistSlider.SetValue(5) maxDistSlider.SetValue(400) rollOffSlider.SetValue(1) UpdateAllSounds()
+        FootstepMinDist = 5; FootstepMaxDist = 400; FootstepRollOff = 1
+        minDistSlider.SetValue(5); maxDistSlider.SetValue(400); rollOffSlider.SetValue(1); UpdateAllSounds()
     end)
 
-    local musicBox, musicContent = CreateGroupbox(rightColH, "Music Player")
-    musicBox.LayoutOrder = 2
+    local musicBox, musicContent = CreateGroupbox(rightColH, "Music Player"); musicBox.LayoutOrder = 2
     local musicSound = Instance.new("Sound", workspace)
-    musicSound.Name = "MusicPlayerSound"
-    musicSound.Looped = true
-    musicSound.Volume = S.MusicVolume
-    local musicPlaying = false
-    local musicIdBox = nil
-    local musicVolFill = nil
-    local musicVolPercent = nil
+    musicSound.Name = "MusicPlayerSound"; musicSound.Looped = true; musicSound.Volume = S.MusicVolume
+    local musicPlaying = false; local musicIdBox = nil; local musicVolFill = nil; local musicVolPercent = nil
 
     do
         local holder = Instance.new("Frame", musicContent)
-        holder.Size = UDim2.new(1,0,0,45)
-        holder.BackgroundColor3 = Color3.fromRGB(0,0,0)
-        holder.BackgroundTransparency = 0.5
-        holder.ZIndex = 2
+        holder.Size = UDim2.new(1,0,0,45); holder.BackgroundColor3 = Color3.fromRGB(0,0,0); holder.BackgroundTransparency = 0.5; holder.ZIndex = 2
         Instance.new("UICorner", holder).CornerRadius = UDim.new(0,8)
         local label = Instance.new("TextLabel", holder)
-        label.Size = UDim2.new(1,-80,0,20)
-        label.Position = UDim2.new(0,15,0,5)
-        label.BackgroundTransparency = 1
-        label.Text = "Music Volume"
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 13
-        label.TextColor3 = Color3.fromRGB(235,235,235)
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.ZIndex = 2
-        local volPercent = Instance.new("TextLabel", holder)
-        musicVolPercent = volPercent
-        volPercent.Size = UDim2.new(0,40,0,20)
-        volPercent.Position = UDim2.new(1,-45,0,5)
-        volPercent.BackgroundTransparency = 1
-        volPercent.Text = math.floor(S.MusicVolume * 100).."%"
-        volPercent.Font = Enum.Font.GothamBold
-        volPercent.TextSize = 13
-        volPercent.TextColor3 = Color3.fromRGB(235,235,235)
-        volPercent.TextXAlignment = Enum.TextXAlignment.Right
-        volPercent.ZIndex = 2
+        label.Size = UDim2.new(1,-80,0,20); label.Position = UDim2.new(0,15,0,5); label.BackgroundTransparency = 1
+        label.Text = "Music Volume"; label.Font = Enum.Font.GothamBold; label.TextSize = 13
+        label.TextColor3 = Color3.fromRGB(235,235,235); label.TextXAlignment = Enum.TextXAlignment.Left; label.ZIndex = 2
+        local volPercent = Instance.new("TextLabel", holder); musicVolPercent = volPercent
+        volPercent.Size = UDim2.new(0,40,0,20); volPercent.Position = UDim2.new(1,-45,0,5); volPercent.BackgroundTransparency = 1
+        volPercent.Text = math.floor(S.MusicVolume * 100).."%"; volPercent.Font = Enum.Font.GothamBold; volPercent.TextSize = 13
+        volPercent.TextColor3 = Color3.fromRGB(235,235,235); volPercent.TextXAlignment = Enum.TextXAlignment.Right; volPercent.ZIndex = 2
         local volBar = Instance.new("Frame", holder)
-        volBar.Size = UDim2.new(1,-30,0,6)
-        volBar.Position = UDim2.new(0,15,0,28)
-        volBar.BackgroundColor3 = Color3.fromRGB(0,0,0)
-        volBar.BorderSizePixel = 0
-        volBar.ZIndex = 2
+        volBar.Size = UDim2.new(1,-30,0,6); volBar.Position = UDim2.new(0,15,0,28); volBar.BackgroundColor3 = Color3.fromRGB(0,0,0)
+        volBar.BorderSizePixel = 0; volBar.ZIndex = 2
         Instance.new("UICorner", volBar).CornerRadius = UDim.new(0,3)
-        local volFill = Instance.new("Frame", volBar)
-        musicVolFill = volFill
-        volFill.Size = UDim2.new(S.MusicVolume, 0, 1, 0)
-        volFill.BackgroundColor3 = Color3.fromRGB(255,255,255)
-        volFill.BorderSizePixel = 0
-        volFill.ZIndex = 3
+        local volFill = Instance.new("Frame", volBar); musicVolFill = volFill
+        volFill.Size = UDim2.new(S.MusicVolume, 0, 1, 0); volFill.BackgroundColor3 = Color3.fromRGB(255,255,255)
+        volFill.BorderSizePixel = 0; volFill.ZIndex = 3
         Instance.new("UICorner", volFill).CornerRadius = UDim.new(0,3)
         local function updateVolume(inputPosX)
-            local relativeX = math.clamp(inputPosX - volBar.AbsolutePosition.X, 0, volBar.AbsoluteSize.X)
-            local scale = relativeX / volBar.AbsoluteSize.X
+            local scale = math.clamp(inputPosX - volBar.AbsolutePosition.X, 0, volBar.AbsoluteSize.X) / volBar.AbsoluteSize.X
             TweenService:Create(volFill, TweenInfo.new(0.08), {Size = UDim2.new(scale, 0, 1, 0)}):Play()
-            musicSound.Volume = scale
-            volPercent.Text = math.floor(scale * 100).. "%"
-            S.MusicVolume = scale
+            musicSound.Volume = scale; volPercent.Text = math.floor(scale * 100).. "%"; S.MusicVolume = scale
             if DoSave then pcall(DoSave) end
         end
-        local isDragging = false
-        local moveConnection, endConnection
+        local isDragging = false; local moveConnection, endConnection
         local function stopDragging()
             isDragging = false
-            if moveConnection then moveConnection:Disconnect() moveConnection = nil end
-            if endConnection then endConnection:Disconnect() endConnection = nil end
+            if moveConnection then moveConnection:Disconnect(); moveConnection = nil end
+            if endConnection then endConnection:Disconnect(); endConnection = nil end
         end
         volBar.InputBegan:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                isDragging = true
-                updateVolume(input.Position.X)
+                isDragging = true; updateVolume(input.Position.X)
                 moveConnection = UserInputService.InputChanged:Connect(function(input2)
                     if isDragging and (input2.UserInputType == Enum.UserInputType.MouseMovement or input2.UserInputType == Enum.UserInputType.Touch) then updateVolume(input2.Position.X) end
                 end)
@@ -10438,63 +10194,31 @@ task.spawn(function()
 
     do
         local holder = Instance.new("Frame", musicContent)
-        holder.Size = UDim2.new(1,0,0,32)
-        holder.BackgroundTransparency = 1
-        holder.ZIndex = 2
+        holder.Size = UDim2.new(1,0,0,32); holder.BackgroundTransparency = 1; holder.ZIndex = 2
         local layout = Instance.new("UIListLayout", holder)
-        layout.FillDirection = Enum.FillDirection.Horizontal
-        layout.Padding = UDim.new(0, 8)
-        local idBox = Instance.new("TextBox", holder)
-        musicIdBox = idBox
-        idBox.Size = UDim2.new(0.33, -5, 1, 0)
-        idBox.PlaceholderText = "ID..."
-        idBox.Text = S.MusicId or ""
-        idBox.Font = Enum.Font.GothamBold
-        idBox.TextSize = 12
-        idBox.TextColor3 = Color3.fromRGB(255,255,255)
-        idBox.PlaceholderColor3 = Color3.fromRGB(120,120,125)
-        idBox.BackgroundColor3 = Color3.fromRGB(0,0,0)
-        idBox.BackgroundTransparency = 0.5
-        idBox.BorderSizePixel = 0
-        idBox.ZIndex = 2
-        idBox.TextXAlignment = Enum.TextXAlignment.Center
+        layout.FillDirection = Enum.FillDirection.Horizontal; layout.Padding = UDim.new(0, 8)
+        local idBox = Instance.new("TextBox", holder); musicIdBox = idBox
+        idBox.Size = UDim2.new(0.33, -5, 1, 0); idBox.PlaceholderText = "ID..."; idBox.Text = S.MusicId or ""
+        idBox.Font = Enum.Font.GothamBold; idBox.TextSize = 12; idBox.TextColor3 = Color3.fromRGB(255,255,255)
+        idBox.PlaceholderColor3 = Color3.fromRGB(120,120,125); idBox.BackgroundColor3 = Color3.fromRGB(0,0,0)
+        idBox.BackgroundTransparency = 0.5; idBox.BorderSizePixel = 0; idBox.ZIndex = 2; idBox.TextXAlignment = Enum.TextXAlignment.Center
         Instance.new("UICorner", idBox).CornerRadius = UDim.new(0,6)
-        local strokeId = Instance.new("UIStroke", idBox)
-        strokeId.Color = Color3.fromRGB(80,80,85)
-        strokeId.Thickness = 1
-        idBox.FocusLost:Connect(function()
-            S.MusicId = idBox.Text
-            if DoSave then pcall(DoSave) end
-        end)
+        local strokeId = Instance.new("UIStroke", idBox); strokeId.Color = Color3.fromRGB(80,80,85); strokeId.Thickness = 1
+        idBox.FocusLost:Connect(function() S.MusicId = idBox.Text; if DoSave then pcall(DoSave) end end)
         local dropdown = Instance.new("TextButton", holder)
-        dropdown.Size = UDim2.new(0.33, -5, 1, 0)
-        dropdown.Text = "Select"
-        dropdown.Font = Enum.Font.GothamBold
-        dropdown.TextSize = 12
-        dropdown.TextColor3 = Color3.fromRGB(220,220,220)
-        dropdown.BackgroundColor3 = Color3.fromRGB(0,0,0)
-        dropdown.BackgroundTransparency = 0.5
-        dropdown.BorderSizePixel = 0
-        dropdown.AutoButtonColor = false
-        dropdown.ZIndex = 2
+        dropdown.Size = UDim2.new(0.33, -5, 1, 0); dropdown.Text = "Select"; dropdown.Font = Enum.Font.GothamBold
+        dropdown.TextSize = 12; dropdown.TextColor3 = Color3.fromRGB(220,220,220); dropdown.BackgroundColor3 = Color3.fromRGB(0,0,0)
+        dropdown.BackgroundTransparency = 0.5; dropdown.BorderSizePixel = 0; dropdown.AutoButtonColor = false; dropdown.ZIndex = 2
         Instance.new("UICorner", dropdown).CornerRadius = UDim.new(0,6)
-        local strokeDrop = Instance.new("UIStroke", dropdown)
-        strokeDrop.Color = Color3.fromRGB(80,80,85)
-        strokeDrop.Thickness = 1
+        local strokeDrop = Instance.new("UIStroke", dropdown); strokeDrop.Color = Color3.fromRGB(80,80,85); strokeDrop.Thickness = 1
         local dropdownList = Instance.new("ScrollingFrame", musicContent)
-        dropdownList.Size = UDim2.new(1, 0, 0, 0)
-        dropdownList.BackgroundColor3 = Color3.fromRGB(0,0,0)
-        dropdownList.BorderSizePixel = 0
-        dropdownList.Visible = false
-        dropdownList.ZIndex = 10
-        dropdownList.ScrollBarThickness = 3
-        dropdownList.ScrollBarImageColor3 = Color3.fromRGB(255,255,255)
+        dropdownList.Size = UDim2.new(1, 0, 0, 0); dropdownList.BackgroundColor3 = Color3.fromRGB(0,0,0)
+        dropdownList.BorderSizePixel = 0; dropdownList.Visible = false; dropdownList.ZIndex = 10
+        dropdownList.ScrollBarThickness = 3; dropdownList.ScrollBarImageColor3 = Color3.fromRGB(255,255,255)
         dropdownList.AutomaticCanvasSize = Enum.AutomaticSize.Y
         Instance.new("UICorner", dropdownList).CornerRadius = UDim.new(0,6)
-        local strokeList = Instance.new("UIStroke", dropdownList)
-        strokeList.Color = Color3.fromRGB(70,70,75)
-        local listLayout2 = Instance.new("UIListLayout", dropdownList)
-        listLayout2.Padding = UDim.new(0,0)
+        local strokeList = Instance.new("UIStroke", dropdownList); strokeList.Color = Color3.fromRGB(70,70,75)
+        local listLayout2 = Instance.new("UIListLayout", dropdownList); listLayout2.Padding = UDim.new(0,0)
         local isOpen = false
         local songs = {
             {"six seven","139780631670217"}, {"low cortisol","110919391228823"}, {"His Love","140684861805080"},
@@ -10504,32 +10228,20 @@ task.spawn(function()
         }
         for i, song in ipairs(songs) do
             local option = Instance.new("TextButton", dropdownList)
-            option.Size = UDim2.new(1,0,0,30)
-            option.BackgroundTransparency = 1
-            option.Text = song[1]
-            option.Font = Enum.Font.GothamBold
-            option.TextSize = 12
-            option.TextColor3 = Color3.fromRGB(180,180,185)
-            option.BorderSizePixel = 0
-            option.ZIndex = 11
+            option.Size = UDim2.new(1,0,0,30); option.BackgroundTransparency = 1; option.Text = song[1]
+            option.Font = Enum.Font.GothamBold; option.TextSize = 12; option.TextColor3 = Color3.fromRGB(180,180,185)
+            option.BorderSizePixel = 0; option.ZIndex = 11
             local line = Instance.new("Frame", option)
-            line.Size = UDim2.new(1,-20,0,1)
-            line.Position = UDim2.new(0,10,1,-1)
-            line.BackgroundColor3 = Color3.fromRGB(45,45,50)
-            line.BorderSizePixel = 0
-            line.ZIndex = 11
+            line.Size = UDim2.new(1,-20,0,1); line.Position = UDim2.new(0,10,1,-1)
+            line.BackgroundColor3 = Color3.fromRGB(45,45,50); line.BorderSizePixel = 0; line.ZIndex = 11
             if i == #songs then line.Visible = false end
             option.MouseEnter:Connect(function() TweenService:Create(option, TweenInfo.new(0.1), {TextColor3 = Color3.fromRGB(255,255,255)}):Play() end)
             option.MouseLeave:Connect(function() TweenService:Create(option, TweenInfo.new(0.1), {TextColor3 = Color3.fromRGB(180,180,185)}):Play() end)
             option.MouseButton1Click:Connect(function()
-                dropdown.Text = song[1]
-                idBox.Text = song[2]
-                S.MusicId = song[2]
+                dropdown.Text = song[1]; idBox.Text = song[2]; S.MusicId = song[2]
                 if DoSave then pcall(DoSave) end
                 TweenService:Create(dropdownList, TweenInfo.new(0.12), {Size = UDim2.new(1,0,0,0)}):Play()
-                task.wait(0.12)
-                dropdownList.Visible = false
-                isOpen = false
+                task.wait(0.12); dropdownList.Visible = false; isOpen = false
             end)
         end
         dropdown.MouseButton1Click:Connect(function()
@@ -10539,95 +10251,64 @@ task.spawn(function()
                 TweenService:Create(dropdownList, TweenInfo.new(0.15), {Size = UDim2.new(1,0,0,150)}):Play()
             else
                 TweenService:Create(dropdownList, TweenInfo.new(0.15), {Size = UDim2.new(1,0,0,0)}):Play()
-                task.wait(0.15)
-                dropdownList.Visible = false
+                task.wait(0.15); dropdownList.Visible = false
             end
         end)
         local playBtn = Instance.new("TextButton", holder)
-        playBtn.Size = UDim2.new(0.34, -5, 1, 0)
-        playBtn.Text = ""
-        playBtn.BackgroundColor3 = Color3.fromRGB(0,0,0)
-        playBtn.BackgroundTransparency = 0.5
-        playBtn.BorderSizePixel = 0
-        playBtn.AutoButtonColor = false
-        playBtn.ZIndex = 2
+        playBtn.Size = UDim2.new(0.34, -5, 1, 0); playBtn.Text = ""; playBtn.BackgroundColor3 = Color3.fromRGB(0,0,0)
+        playBtn.BackgroundTransparency = 0.5; playBtn.BorderSizePixel = 0; playBtn.AutoButtonColor = false; playBtn.ZIndex = 2
         Instance.new("UICorner", playBtn).CornerRadius = UDim.new(0,6)
-        local strokePlay = Instance.new("UIStroke", playBtn)
-        strokePlay.Color = Color3.fromRGB(80,80,85)
-        strokePlay.Thickness = 1
+        local strokePlay = Instance.new("UIStroke", playBtn); strokePlay.Color = Color3.fromRGB(80,80,85); strokePlay.Thickness = 1
         local playText = Instance.new("TextLabel", playBtn)
-        playText.Size = UDim2.new(1,0,1,0)
-        playText.Text = "Play"
-        playText.Font = Enum.Font.GothamBold
-        playText.TextSize = 13
-        playText.TextColor3 = Color3.fromRGB(220,220,220)
-        playText.BackgroundTransparency = 1
-        playText.ZIndex = 3
+        playText.Size = UDim2.new(1,0,1,0); playText.Text = "Play"; playText.Font = Enum.Font.GothamBold
+        playText.TextSize = 13; playText.TextColor3 = Color3.fromRGB(220,220,220); playText.BackgroundTransparency = 1; playText.ZIndex = 3
         local function UpdatePlayVisual()
             if musicPlaying then
                 TweenService:Create(playBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(255,255,255), BackgroundTransparency = 0.1}):Play()
                 TweenService:Create(strokePlay, TweenInfo.new(0.15), {Color = Color3.fromRGB(255,255,255)}):Play()
-                playText.TextColor3 = Color3.fromRGB(0,0,0)
-                playText.Text = "Stop"
+                playText.TextColor3 = Color3.fromRGB(0,0,0); playText.Text = "Stop"
             else
                 TweenService:Create(playBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(30,30,30), BackgroundTransparency = 0.5}):Play()
                 TweenService:Create(strokePlay, TweenInfo.new(0.15), {Color = Color3.fromRGB(80,80,85)}):Play()
-                playText.TextColor3 = Color3.fromRGB(220,220,220)
-                playText.Text = "Play"
+                playText.TextColor3 = Color3.fromRGB(220,220,220); playText.Text = "Play"
             end
         end
         playBtn.MouseButton1Click:Connect(function()
             if not musicPlaying then
                 if idBox.Text ~= "" then
-                    musicSound.SoundId = "rbxassetid://".. idBox.Text
-                    musicSound:Play()
-                    musicPlaying = true
-                    UpdatePlayVisual()
+                    musicSound.SoundId = "rbxassetid://".. idBox.Text; musicSound:Play(); musicPlaying = true; UpdatePlayVisual()
                 end
             else
-                musicSound:Stop()
-                musicPlaying = false
-                UpdatePlayVisual()
+                musicSound:Stop(); musicPlaying = false; UpdatePlayVisual()
             end
         end)
     end
 
-    local noobCat, noobContent = CreateGroupbox(rightColH, "NoobTwoPointOh")
-    noobCat.LayoutOrder = 3
+    local noobCat, noobContent = CreateGroupbox(rightColH, "NoobTwoPointOh"); noobCat.LayoutOrder = 3
     CreateSoundButton(noobContent, "FootSteps", "Footsteps", "110709356093026")
     CreateSoundButton(noobContent, "Jump", "Jump", "124276657634407")
 
-    local fkpsCat, fkpsContent = CreateGroupbox(rightColH, "FKPS")
-    fkpsCat.LayoutOrder = 4
+    local fkpsCat, fkpsContent = CreateGroupbox(rightColH, "FKPS"); fkpsCat.LayoutOrder = 4
     CreateSoundButton(fkpsContent, "FootSteps", "Footsteps", "97733831736820")
     CreateSoundButton(fkpsContent, "Jump", "Jump", "86031664547378")
     CreateSoundButton(fkpsContent, "Fall", "Fall", "78180192109919")
-    
-    local michaCat, michaContent = CreateGroupbox(rightColH, "Michael")
-    michaCat.LayoutOrder = 4
+
+    local michaCat, michaContent = CreateGroupbox(rightColH, "Michael"); michaCat.LayoutOrder = 4
     CreateSoundButton(michaContent, "FootSteps", "Footsteps", "116140177933689")
     CreateSoundButton(michaContent, "Jump", "Jump", "70420181848348")
-    
-    local drakCat, drakContent = CreateGroupbox(rightColH, "DraxynSoulx")
-    drakCat.LayoutOrder = 4
+
+    local drakCat, drakContent = CreateGroupbox(rightColH, "DraxynSoulx"); drakCat.LayoutOrder = 4
     CreateSoundButton(drakContent, "FootSteps", "Footsteps", "130152479167305")
     CreateSoundButton(drakContent, "Jump", "Jump", "122238807601932")
     CreateSoundButton(drakContent, "Fall", "Fall", "71782790555091")
 
     getgenv().Eclipse_ApplySounds = function()
-        local ns = getgenv().FTF_Sounds
-        if not ns then return end
-        FootstepVolume = ns.FootstepVolume
-        JumpVolume = ns.JumpVolume
-        FallVolume = ns.FallVolume
-        MuteFootsteps = ns.MuteFootsteps
-        MuteJump = ns.MuteJump
-        MuteFall = ns.MuteFall
-        MuteHit = ns.MuteHit
-        FootstepMinDist = ns.FootstepMinDist
-        FootstepMaxDist = ns.FootstepMaxDist
-        FootstepRollOff = ns.FootstepRollOff
+        local ns = getgenv().FTF_Sounds; if not ns then return end
+        FootstepVolume, JumpVolume, FallVolume = ns.FootstepVolume, ns.JumpVolume, ns.FallVolume
+        MuteFootsteps, MuteJump, MuteFall, MuteHit = ns.MuteFootsteps, ns.MuteJump, ns.MuteFall, ns.MuteHit
+        FootstepMinDist, FootstepMaxDist, FootstepRollOff = ns.FootstepMinDist, ns.FootstepMaxDist, ns.FootstepRollOff
         SelectedSounds = { Footsteps = ns.SelectedFootsteps, Jump = ns.SelectedJump, Fall = ns.SelectedFall }
+        Preload(SelectedSounds.Footsteps); Preload(SelectedSounds.Jump); Preload(SelectedSounds.Fall)
         if sliders["FootSteps"] then sliders["FootSteps"].SetValue(FootstepVolume) end
         if sliders["Jump"] then sliders["Jump"].SetValue(JumpVolume) end
         if sliders["Fall"] then sliders["Fall"].SetValue(FallVolume) end
@@ -10645,16 +10326,9 @@ task.spawn(function()
         if musicVolFill then musicVolFill.Size = UDim2.new(ns.MusicVolume or 0.5, 0, 1, 0) end
         if musicVolPercent then musicVolPercent.Text = math.floor((ns.MusicVolume or 0.5) * 100).. "%" end
         if musicIdBox then musicIdBox.Text = ns.MusicId or "" end
-        ApplySoundIdGlobally("Footsteps", SelectedSounds.Footsteps)
-        ApplySoundIdGlobally("Jump", SelectedSounds.Jump)
-        ApplySoundIdGlobally("Fall", SelectedSounds.Fall)
         UpdateAllSounds()
     end
 
-    task.wait(1)
-    ApplySoundIdGlobally("Footsteps", SelectedSounds.Footsteps)
-    ApplySoundIdGlobally("Jump", SelectedSounds.Jump)
-    ApplySoundIdGlobally("Fall", SelectedSounds.Fall)
     UpdateAllSounds()
 end)
 
@@ -11689,7 +11363,6 @@ do
         TweenService:Create(resetStroke, TweenInfo.new(0.15), {Color = Color3.fromRGB(50,50,50)}):Play()
     end)
     local skinList = {
-        {name = "1idwxniiz", id = 5589968748},
         {name = "KayquezinXD", id = 7445816356},
         {name = "Foxygaimar", id = 534577197},
         {name = "Meshew", id = 471532382},
